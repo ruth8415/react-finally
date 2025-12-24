@@ -1,11 +1,15 @@
-import { useContext } from 'react';
+import { useContext} from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
+
+
 
 const Dashboard = () => {
     const authContext = useContext(AuthContext);
 
-    if (!authContext) return null;
+    if (!authContext) 
+        return null;
+
     const { state } = authContext;
     const { user } = state;
 
@@ -13,20 +17,20 @@ const Dashboard = () => {
         customer: {
             title: 'מה נוכל לעזור לך היום?',
             cards: [
-                { icon: '➕', title: 'פתיחת פנייה חדשה', desc: 'יש לך בעיה או שאלה? נשמח לעזור!', link: '/tickets/new', btnText: 'פתח פנייה' },
-                { icon: '📋', title: 'הפניות שלי', desc: 'צפה בכל הפניות שפתחת', link: '/tickets', btnText: 'צפה בפניות' }
+                { title: 'פתיחת פנייה חדשה', desc: 'יש לך בעיה או שאלה? נשמח לעזור!', link: '/tickets/new', btnText: 'פתח פנייה' },
+                { title: 'הפניות שלי', desc: 'צפה בכל הפניות שפתחת', link: '/tickets', btnText: 'צפה בפניות' }
             ]
         },
         agent: {
             title: 'משימות ממתינות לטיפולך',
             cards: [
-                { icon: '📥', title: 'פניות לטיפול', desc: 'צפה בפניות שהוקצו אליך', link: '/tickets', btnText: 'צפה בפניות' }
+                { title: 'פניות לטיפול', desc: 'צפה בפניות שהוקצו אליך', link: '/tickets', btnText: 'צפה בפניות' }
             ]
         },
         admin: {
             title: 'ניהול מערכת התמיכה',
             cards: [
-                { icon: '📊', title: 'ניהול כל הפניות', desc: 'גישה מלאה לכל הפניות במערכת', link: '/tickets', btnText: 'נהל פניות' }
+                { title: 'ניהול כל הפניות', desc: 'גישה מלאה לכל הפניות במערכת', link: '/tickets', btnText: 'נהל פניות' }
             ]
         }
     };
@@ -36,7 +40,7 @@ const Dashboard = () => {
     return (
         <div className="page-container">
             <div className="dashboard-hero">
-                <h1 className="dashboard-greeting">שלום, {user?.name}! 👋</h1>
+                <h1 className="dashboard-greeting">שלום, {user?.name}</h1>
                 <p className="dashboard-welcome">ברוכים הבאים למערכת HelpDesk Pro</p>
                 
                 <h3 style={{ color: 'var(--gray-600)', marginBottom: '2rem', fontWeight: 500 }}>
@@ -51,7 +55,6 @@ const Dashboard = () => {
                             style={{ textDecoration: 'none' }}
                         >
                             <div className="dashboard-card" style={{ minWidth: '280px' }}>
-                                <div className="dashboard-card-icon">{card.icon}</div>
                                 <div className="dashboard-card-title">{card.title}</div>
                                 <div className="dashboard-card-desc">{card.desc}</div>
                                 <button className="btn btn-primary" style={{ marginTop: '1.5rem' }}>

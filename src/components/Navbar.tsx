@@ -1,23 +1,26 @@
-import { useContext } from 'react';
+import { useContext} from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 
+
+
 const Navbar = () => {
     const authContext = useContext(AuthContext);
-    const navigate = useNavigate();
+    const nav = useNavigate();
 
-    // אם הקונטקסט לא מוכן, לא נרנדר כלום
-    if (!authContext) return null;
+    
+    if (!authContext)
+        return null;
 
     const { state, dispatch } = authContext;
 
     const handleLogout = () => {
         dispatch({ type: 'LOGOUT' });
-        navigate('/login');
+        nav('/login');
     };
 
-    // אם המשתמש לא מחובר, לא נציג את סרגל הניווט
-    if (!state.isAuthenticated) return null;
+    if (!state.isAuthenticated) 
+        return null;
 
     const getInitials = (name: string) => {
         return name?.split(' ').map(n => n[0]).join('').toUpperCase() || '?';
@@ -34,14 +37,17 @@ const Navbar = () => {
 
     return (
         <nav className="navbar">
-            <div className="navbar-brand">🎫 HelpDesk Pro</div>
+            <div className="navbar-brand">HelpDesk Pro</div>
             
             <div className="navbar-links">
-                <Link to="/dashboard" className="navbar-link">🏠 דף הבית</Link>
-                <Link to="/tickets" className="navbar-link">📋 פניות</Link>
+                <Link to="/dashboard" className="navbar-link">דף הבית</Link>
+                <Link to="/tickets" className="navbar-link">פניות</Link>
                 {/* הצגת כפתור פתיחת טיקט רק ללקוח */}
                 {state.user?.role === 'customer' && (
-                    <Link to="/tickets/new" className="navbar-link">➕ פנייה חדשה</Link>
+                    <Link to="/tickets/new" className="navbar-link">פנייה חדשה</Link>
+                )}
+                {state.user?.role === 'admin' && (
+                    <Link to="/admin" className="navbar-link">לוח ניהול</Link>
                 )}
             </div>
 
@@ -53,9 +59,7 @@ const Navbar = () => {
                 </div>
                 <button 
                     onClick={handleLogout}
-                    className="btn btn-danger btn-sm"
-                >
-                    התנתק
+                    className="btn btn-danger btn-sm"> התנתק
                 </button>
             </div>
         </nav>

@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import { useContext } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 
@@ -9,17 +9,16 @@ interface Props {
 const PrivateRoute = ({ allowedRoles }: Props) => {
     const context = useContext(AuthContext);
     
-    if (!context) return null;
+    if (!context) 
+        return null;
     const { state } = context;
 
-    if (state.loading) return <div>טוען...</div>;
-
-    // הגנה בסיסית: משתמש לא מחובר עובר ל-Login
+    // משתמש לא מחובר - הפניה לדף התחברות
     if (!state.isAuthenticated) {
         return <Navigate to="/login" replace />;
     }
 
-    // הגנה לפי תפקיד (Role Guard)
+    // בדיקת הרשאות לפי תפקיד
     if (allowedRoles && state.user && !allowedRoles.includes(state.user.role)) {
         return <Navigate to="/dashboard" replace />;
     }

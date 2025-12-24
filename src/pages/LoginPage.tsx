@@ -1,24 +1,21 @@
 import { useContext, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { login } from '../services/authService';
 import { AuthContext } from '../context/AuthContext';
+import { useToast } from '../components/Toast';
 
 interface ILoginForm {
     email: string;
     password: string;
 }
 
-const fields = [
-    { name: "email", label: "אימייל", type: "email", icon: "📧" },
-    { name: "password", label: "סיסמה", type: "password", icon: "🔒" }
-];
-
 const LoginPage = () => {
     const { register, handleSubmit, formState: { errors } } = useForm<ILoginForm>();
     const [loading, setLoading] = useState(false);
-    const navigate = useNavigate();
+    const nav = useNavigate();
     const authContext = useContext(AuthContext);
+    const { showToast } = useToast();
 
     const onSubmit = async (data: ILoginForm) => {
         setLoading(true);
@@ -32,9 +29,10 @@ const LoginPage = () => {
                 });
             }
 
-            navigate('/dashboard');
+            showToast('התחברת בהצלחה', 'success');
+            nav('/dashboard');
         } catch (error) {
-            alert("שגיאה: אימייל או סיסמה לא נכונים");
+            showToast('אימייל או סיסמה לא נכונים', 'error');
         } finally {
             setLoading(false);
         }
@@ -44,27 +42,35 @@ const LoginPage = () => {
         <div className="login-container">
             <div className="login-card">
                 <div className="login-header">
-                    <div className="login-logo">🎫</div>
                     <h2>HelpDesk Pro</h2>
                     <p>ברוכים הבאים למערכת התמיכה</p>
                 </div>
                 
                 <div className="login-body">
                     <form onSubmit={handleSubmit(onSubmit)}>
-                        {fields.map((f) => (
-                            <div key={f.name} className="form-group">
-                                <label className="form-label">{f.icon} {f.label}</label>
-                                <input
-                                    type={f.type}
-                                    {...register(f.name as keyof ILoginForm, { required: true })}
-                                    className="form-input"
-                                    placeholder={`הזן ${f.label}...`}
-                                />
-                                {errors[f.name as keyof ILoginForm] && 
-                                    <span className="form-error">⚠️ שדה חובה</span>
-                                }
-                            </div>
-                        ))}
+                        <div className="form-group">
+                            <label htmlFor="email" className="form-label">אימייל</label>
+                            <input
+                                id="email"
+                                type="email"
+                                {...register('email', { required: 'שדה חובה' })}
+                                className="form-input"
+                                placeholder="הזן אימייל..."
+                            />
+                            {errors.email && <span className="form-error">{errors.email.message}</span>}
+                        </div>
+
+                        <div className="form-group">
+                            <label htmlFor="password" className="form-label">סיסמה</label>
+                            <input
+                                id="password"
+                                type="password"
+                                {...register('password', { required: 'שדה חובה' })}
+                                className="form-input"
+                                placeholder="הזן סיסמה..."
+                            />
+                            {errors.password && <span className="form-error">{errors.password.message}</span>}
+                        </div>
 
                         <button 
                             type="submit" 
@@ -72,16 +78,16 @@ const LoginPage = () => {
                             className="btn btn-primary btn-lg"
                             style={{ width: '100%', marginTop: '1rem' }}
                         >
-                            {loading ? (
-                                <>
-                                    <span className="loading-spinner" style={{ width: '20px', height: '20px', marginBottom: 0 }}></span>
-                                    מתחבר...
-                                </>
-                            ) : (
-                                '🚀 התחבר למערכת'
-                            )}
+                            {loading ? 'מתחבר...' : 'התחבר למערכת'}
                         </button>
                     </form>
+
+                    <p style={{ textAlign: 'center', marginTop: '1.5rem', color: 'var(--gray-500)' }}>
+                        אין לך חשבון עדיין? {' '}
+                        <Link to="/register" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+                            הירשם כאן
+                        </Link>
+                    </p>
                 </div>
             </div>
         </div>

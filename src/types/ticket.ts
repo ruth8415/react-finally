@@ -1,20 +1,35 @@
-import { type User } from './user';
-
 export interface Comment {
-    id: number; 
-    text: string;
-    user: User;
-    createdAt: string;
+    id: number;
+    ticket_id: number;
+    author_id: number;
+    content: string;
+    created_at: string;
+    author_name?: string;
+    author_email?: string;
+    author_role?: string;
 }
 
 export interface Ticket {
     id: number;
     subject: string;
     description: string;
-    status: 'open' | 'in-progress' | 'closed'; 
-    priority: 'low' | 'medium' | 'high';
-    customer: User;
-    agent?: User;
-    comments: Comment[];
-    createdAt: string;
+    status_id: number;
+    priority_id: number;
+    created_by: number;
+    assigned_to: number | null;
+    created_at: string;
+    updated_at: string;
+    status_name?: string;
+    priority_name?: string;
+    comments?: Comment[];
+}
+
+export interface Status {
+    id: number;
+    name: string;
+}
+
+export interface Priority {
+    id: number;
+    name: string;
 }

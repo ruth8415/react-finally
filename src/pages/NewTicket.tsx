@@ -1,47 +1,56 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
-import { createTicket } from '../services/ticketService';
+import { createTicket, getPriorities } from '../services/ticketService';
+import type { Priority } from '../types/ticket';
+import { useToast } from '../components/Toast';
 
 interface INewTicket {
-    title: string;
+    subject: string;
     description: string;
-    priority: string;
+    priority_id: number;
 }
-
-const ticketFields = [
-    { name: "title", label: "נושא הפנייה", type: "text", placeholder: "על מה הפנייה?", icon: "📝" },
-    { name: "description", label: "תיאור הבעיה", type: "textarea", placeholder: "פרט כאן את הבעיה בפירוט...", icon: "📄" },
-];
 
 const NewTicket = () => {
     const { register, handleSubmit, formState: { errors } } = useForm<INewTicket>();
     const [loading, setLoading] = useState(false);
-    const navigate = useNavigate();
+    const [priorities, setPriorities] = useState<Priority[]>([]);
+    const nav = useNavigate();
+    const { showToast } = useToast();
+
+    useEffect(() => {
+        getPriorities().then(setPriorities).catch(console.error);
+    }, []);
 
     const onSubmit = async (data: INewTicket) => {
         setLoading(true);
         try {
             await createTicket({
-                subject: data.title,
+                subject: data.subject,
                 description: data.description,
-                priority: data.priority
+                priority_id: Number(data.priority_id)
             });
-
-            navigate('/tickets');
+            showToast('הפנייה נשלחה בהצלחה!', 'success');
+            nav('/tickets');
         } catch (error: any) {
-            console.error("Server validation error:", error.response?.data);
-            alert("שגיאה: " + (error.response?.data?.message || "נתונים לא תקינים"));
+            console.error("Server error:", error.response?.data);
+            showToast(error.response?.data?.message || 'שגיאה בשליחת הפנייה', 'error');
         } finally {
             setLoading(false);
         }
+    };
+
+    const hebrewNames: Record<string, string> = {
+        'low': 'נמוכה', 'Low': 'נמוכה',
+        'medium': 'בינונית', 'Medium': 'בינונית',
+        'high': 'גבוהה', 'High': 'גבוהה',
+        'very-high': 'דחופה מאוד', 'Very-High': 'דחופה מאוד'
     };
 
     return (
         <div className="page-container" style={{ maxWidth: '600px' }}>
             <div className="card">
                 <div className="card-header" style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>✨</div>
                     <h2 style={{ margin: 0, fontWeight: 700 }}>פתיחת פנייה חדשה</h2>
                     <p style={{ margin: '0.5rem 0 0', opacity: 0.9, fontSize: '0.95rem' }}>
                         מלא את הפרטים ונחזור אליך בהקדם
@@ -50,54 +59,51 @@ const NewTicket = () => {
 
                 <div className="card-body">
                     <form onSubmit={handleSubmit(onSubmit)}>
-                        {ticketFields.map((field) => (
-                            <div key={field.name} className="form-group">
-                                <label className="form-label">{field.icon} {field.label}</label>
-
-                                {field.type === "textarea" ? (
-                                    <textarea
-                                        {...register(field.name as keyof INewTicket, { required: "שדה חובה" })}
-                                        placeholder={field.placeholder}
-                                        className="form-textarea"
-                                    />
-                                ) : (
-                                    <input
-                                        type={field.type}
-                                        {...register(field.name as keyof INewTicket, { required: "שדה חובה" })}
-                                        placeholder={field.placeholder}
-                                        className="form-input"
-                                    />
-                                )}
-
-                                {errors[field.name as keyof INewTicket] && (
-                                    <span className="form-error">⚠️ {errors[field.name as keyof INewTicket]?.message}</span>
-                                )}
-                            </div>
-                        ))}
+                        <div className="form-group">
+                            <label htmlFor="subject" className="form-label">נושא הפנייה</label>
+                            <input
+                                id="subject"
+                                type="text"
+                                {...register("subject", { required: "שדה חובה" })}
+                                placeholder="על מה הפנייה?"
+                                className="form-input"
+                            />
+                            {errors.subject && <span className="form-error">{errors.subject.message}</span>}
+                        </div>
 
                         <div className="form-group">
-                            <label className="form-label">🚨 רמת דחיפות</label>
-                            <select {...register("priority")} className="form-select">
-                                <option value="low">🟢 נמוכה - לא דחוף</option>
-                                <option value="medium">🟡 בינונית - יש זמן</option>
-                                <option value="high">🔴 גבוהה - דחוף!</option>
+                            <label htmlFor="description" className="form-label">תיאור הבעיה</label>
+                            <textarea
+                                id="description"
+                                {...register("description", { required: "שדה חובה" })}
+                                placeholder="פרט כאן את הבעיה בפירוט..."
+                                className="form-textarea"
+                            />
+                            {errors.description && <span className="form-error">{errors.description.message}</span>}
+                        </div>
+
+                        <div className="form-group">
+                            <label htmlFor="priority_id" className="form-label">רמת דחיפות</label>
+                            <select 
+                                id="priority_id" 
+                                {...register("priority_id", { required: true })} 
+                                className="form-select"
+                            >
+                                <option value="">בחר דחיפות...</option>
+                                {priorities.map(p => (
+                                    <option key={p.id} value={p.id}>{hebrewNames[p.name] || p.name}</option>
+                                ))}
                             </select>
+                            {errors.priority_id && <span className="form-error">שדה חובה</span>}
                         </div>
 
                         <button
                             type="submit"
                             disabled={loading}
-                            className="btn btn-success btn-lg"
+                            className="btn btn-primary btn-lg"
                             style={{ width: '100%', marginTop: '1rem' }}
                         >
-                            {loading ? (
-                                <>
-                                    <span className="loading-spinner" style={{ width: '20px', height: '20px', marginBottom: 0 }}></span>
-                                    שולח פנייה...
-                                </>
-                            ) : (
-                                '🚀 שלח פנייה'
-                            )}
+                            {loading ? 'שולח...' : 'שלח פנייה'}
                         </button>
                     </form>
                 </div>
