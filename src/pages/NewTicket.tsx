@@ -44,7 +44,6 @@ const NewTicket = () => {
         'low': 'נמוכה', 'Low': 'נמוכה',
         'medium': 'בינונית', 'Medium': 'בינונית',
         'high': 'גבוהה', 'High': 'גבוהה',
-        'very-high': 'דחופה מאוד', 'Very-High': 'דחופה מאוד'
     };
 
     return (

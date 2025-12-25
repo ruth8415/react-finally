@@ -1,12 +1,19 @@
 import { useEffect, useState, useContext } from 'react';
 import { Link } from 'react-router-dom';
-import { getTickets } from '../services/ticketService';
+import { getTickets, getStatuses } from '../services/ticketService';
+import { getAgents } from '../services/userService';
 import { AuthContext } from '../context/AuthContext';
-import type { Ticket } from '../types/ticket';
+import type { Ticket, Status } from '../types/ticket';
+import type { User } from '../types/user';
 
 const TicketsList = () => {
     const [tickets, setTickets] = useState<Ticket[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState('');
+    const [priorityFilter, setPriorityFilter] = useState('');
+    const [agentFilter, setAgentFilter] = useState('');
+    const [agents, setAgents] = useState<User[]>([]);
+    const [statuses, setStatuses] = useState<Status[]>([]);
     const [loading, setLoading] = useState(true);
     const authContext = useContext(AuthContext);
     const user = authContext?.state.user;
@@ -21,6 +28,16 @@ const TicketsList = () => {
             } else {
                 setTickets(data);
             }
+            
+            // Load statuses
+            const statusesData = await getStatuses();
+            setStatuses(statusesData);
+            
+            // Load agents for admin
+            if (user?.role === 'admin') {
+                const agentsData = await getAgents();
+                setAgents(agentsData);
+            }
         } catch (error) {
             console.error("שגיאה בטעינת הנתונים");
         } finally {
@@ -31,6 +48,15 @@ const TicketsList = () => {
     useEffect(() => {
         fetchTickets();
     }, [user]);
+
+    const translateStatus = (status: string): string => {
+        const translations: Record<string, string> = {
+            'open': 'פתוח',
+            'in-progress': 'בטיפול',
+            'closed': 'סגור'
+        };
+        return translations[status.toLowerCase()] || status;
+    };
 
     const getStatusBadge = (status: string) => {
         const statusMap: Record<string, { class: string; label: string }> = {
@@ -58,12 +84,33 @@ const TicketsList = () => {
     };
 
     const filteredTickets = tickets.filter(ticket => {
-        if (!searchQuery.trim()) return true;
-        const query = searchQuery.toLowerCase();
-        return (
-            ticket.subject.toLowerCase().includes(query) ||
-            String(ticket.id).includes(query)
-        );
+        // סינון לפי חיפוש טקסט
+        if (searchQuery.trim()) {
+            const query = searchQuery.toLowerCase();
+            const matchesSearch = 
+                ticket.subject.toLowerCase().includes(query) ||
+                String(ticket.id).includes(query);
+            if (!matchesSearch) return false;
+        }
+
+        // סינון לפי סטטוס
+        if (statusFilter) {
+            const ticketStatus = (ticket.status_name || '').toLowerCase();
+            if (ticketStatus !== statusFilter.toLowerCase()) return false;
+        }
+
+        // סינון לפי עדיפות
+        if (priorityFilter) {
+            const ticketPriority = (ticket.priority_name || '').toLowerCase();
+            if (ticketPriority !== priorityFilter.toLowerCase()) return false;
+        }
+
+        // סינון לפי נציג (רק למנהל)
+        if (agentFilter && user?.role === 'admin') {
+            if (String(ticket.assigned_to) !== agentFilter) return false;
+        }
+
+        return true;
     });
 
     if (loading) {
@@ -82,7 +129,13 @@ const TicketsList = () => {
                 <p className="page-subtitle">נמצאו {filteredTickets.length} פניות במערכת</p>
             </div>
 
-            <div className="search-box" style={{ marginBottom: '1.5rem' }}>
+            <div style={{ 
+                marginBottom: '1.5rem',
+                display: 'flex',
+                gap: '0.875rem',
+                alignItems: 'center',
+                justifyContent: 'center'
+            }}>
                 <input
                     type="text"
                     className="form-input"
@@ -90,12 +143,74 @@ const TicketsList = () => {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     style={{ 
-                        maxWidth: '400px',
-                        margin: '0 auto',
-                        display: 'block',
-                        textAlign: 'center'
+                        flex: '1',
+                        minWidth: '220px',
+                        maxWidth: '320px'
                     }}
                 />
+                
+                <select
+                    className="form-select"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    style={{ 
+                        width: '180px'
+                    }}
+                >
+                    <option value="">כל הסטטוסים</option>
+                    {statuses.map(status => (
+                        <option key={status.id} value={status.name}>{translateStatus(status.name)}</option>
+                    ))}
+                </select>
+
+                <select
+                    className="form-select"
+                    value={priorityFilter}
+                    onChange={(e) => setPriorityFilter(e.target.value)}
+                    style={{ 
+                        width: '180px'
+                    }}
+                >
+                    <option value="">כל הדחיפויות</option>
+                    <option value="low">נמוכה</option>
+                    <option value="medium">בינונית</option>
+                    <option value="high">גבוהה</option>
+       
+                </select>
+
+                {user?.role === 'admin' && (
+                    <select
+                        className="form-select"
+                        value={agentFilter}
+                        onChange={(e) => setAgentFilter(e.target.value)}
+                        style={{ 
+                            width: '180px'
+                        }}
+                    >
+                        <option value="">כל הנציגים</option>
+                        {agents.map(agent => (
+                            <option key={agent.id} value={agent.id}>{agent.name}</option>
+                        ))}
+                    </select>
+                )}
+
+                {(searchQuery || statusFilter || priorityFilter || agentFilter) && (
+                    <button
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => {
+                            setSearchQuery('');
+                            setStatusFilter('');
+                            setPriorityFilter('');
+                            setAgentFilter('');
+                        }}
+                        style={{ 
+                            whiteSpace: 'nowrap',
+                            padding: '0.6rem 1.25rem'
+                        }}
+                    >
+                        נקה
+                    </button>
+                )}
             </div>
 
             <div className="table-container">
@@ -106,6 +221,8 @@ const TicketsList = () => {
                             <th>נושא</th>
                             <th style={{ width: '120px' }}>סטטוס</th>
                             <th style={{ width: '100px' }}>דחיפות</th>
+                            <th style={{ width: '140px' }}>נוצר על ידי</th>
+                            <th style={{ width: '140px' }}>הוקצה ל</th>
                             <th style={{ width: '110px' }}>תאריך</th>
                             <th style={{ width: '100px' }}>פעולות</th>
                         </tr>
@@ -113,18 +230,84 @@ const TicketsList = () => {
                     <tbody>
                         {filteredTickets.map((ticket) => (
                             <tr key={ticket.id}>
-                                <td style={{ textAlign: 'center', fontWeight: 600, color: 'var(--gray-400)' }}>
-                                    {ticket.id}
+                                <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280', fontSize: '0.9rem' }}>
+                                    #{ticket.id}
                                 </td>
-                                <td style={{ fontWeight: 500 }}>{ticket.subject}</td>
+                                <td style={{ fontWeight: 500, color: 'var(--dark)' }}>{ticket.subject}</td>
                                 <td>{getStatusBadge(ticket.status_name || String(ticket.status_id))}</td>
                                 <td>{getPriorityBadge(ticket.priority_name || String(ticket.priority_id))}</td>
-                                <td style={{ color: 'var(--gray-500)', fontSize: '0.9rem' }}>
+                                <td style={{ fontSize: '0.875rem' }}>
+                                    <div style={{ 
+                                        display: 'flex', 
+                                        alignItems: 'center', 
+                                        gap: '0.5rem' 
+                                    }}>
+                                        <div style={{
+                                            width: '32px',
+                                            height: '32px',
+                                            borderRadius: '50%',
+                                            background: 'linear-gradient(135deg, #f97316 0%, #fb923c 100%)',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            color: 'white',
+                                            fontWeight: 600,
+                                            fontSize: '0.85rem',
+                                            flexShrink: 0
+                                        }}>
+                                            {ticket.created_by_name ? ticket.created_by_name.charAt(0).toUpperCase() : '?'}
+                                        </div>
+                                        <span style={{ color: 'var(--dark)', fontWeight: 500 }}>
+                                            {ticket.created_by_name || 'לא ידוע'}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td style={{ fontSize: '0.875rem' }}>
+                                    {ticket.assigned_to_name ? (
+                                        <div style={{ 
+                                            display: 'flex', 
+                                            alignItems: 'center', 
+                                            gap: '0.5rem' 
+                                        }}>
+                                            <div style={{
+                                                width: '32px',
+                                                height: '32px',
+                                                borderRadius: '50%',
+                                                background: 'linear-gradient(135deg, #10b981 0%, #34d399 100%)',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                color: 'white',
+                                                fontWeight: 600,
+                                                fontSize: '0.85rem',
+                                                flexShrink: 0
+                                            }}>
+                                                {ticket.assigned_to_name.charAt(0).toUpperCase()}
+                                            </div>
+                                            <span style={{ color: 'var(--dark)', fontWeight: 500 }}>
+                                                {ticket.assigned_to_name}
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <span style={{ 
+                                            color: '#9ca3af', 
+                                            fontStyle: 'italic',
+                                            fontSize: '0.85rem'
+                                        }}>
+                                            לא הוקצה
+                                        </span>
+                                    )}
+                                </td>
+                                <td style={{ color: '#6b7280', fontSize: '0.875rem' }}>
                                     {ticket.created_at ? new Date(ticket.created_at).toLocaleDateString('he-IL') : '---'}
                                 </td>
                                 <td>
                                     <Link to={`/tickets/${ticket.id}`}>
-                                        <button className="btn btn-primary btn-sm">צפה</button>
+                                        <button className="btn btn-secondary btn-sm" style={{
+                                            padding: '0.5rem 1rem',
+                                            fontSize: '0.875rem',
+                                            fontWeight: 500
+                                        }}>צפה</button>
                                     </Link>
                                 </td>
                             </tr>

@@ -1,12 +1,14 @@
 import { useContext} from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { useToast } from './Toast';
 
 
 
 const Navbar = () => {
     const authContext = useContext(AuthContext);
     const nav = useNavigate();
+    const { showConfirm, showToast } = useToast();
 
     
     if (!authContext)
@@ -14,9 +16,19 @@ const Navbar = () => {
 
     const { state, dispatch } = authContext;
 
-    const handleLogout = () => {
-        dispatch({ type: 'LOGOUT' });
-        nav('/login');
+    const handleLogout = async () => {
+        const confirmed = await showConfirm({
+            title: 'התנתקות מהמערכת',
+            text: 'האם אתה בטוח שברצונך להתנתק?',
+            confirmText: 'כן, התנתק',
+            cancelText: 'ביטול'
+        });
+
+        if (confirmed) {
+            dispatch({ type: 'LOGOUT' });
+            showToast('התנתקת בהצלחה! להתראות', 'success');
+            nav('/login');
+        }
     };
 
     if (!state.isAuthenticated) 

@@ -21,6 +21,8 @@ export interface Ticket {
     updated_at: string;
     status_name?: string;
     priority_name?: string;
+    created_by_name?: string;
+    assigned_to_name?: string;
     comments?: Comment[];
 }
 

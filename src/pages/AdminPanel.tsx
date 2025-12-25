@@ -13,7 +13,21 @@ const AdminPanel = () => {
     const [newPriority, setNewPriority] = useState('');
     const [newUser, setNewUser] = useState<CreateUserData>({ name: '', email: '', password: '', role: 'agent' });
     const [loading, setLoading] = useState(true);
+    const [showModal, setShowModal] = useState(false);
+    const [selectedRole, setSelectedRole] = useState<'admin' | 'agent' | 'customer' | null>(null);
     const { showToast } = useToast();
+
+    // Block body scroll when modal is open
+    useEffect(() => {
+        if (showModal) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = 'unset';
+        }
+        return () => {
+            document.body.style.overflow = 'unset';
+        };
+    }, [showModal]);
 
     const loadData = async () => {
         try {
@@ -95,11 +109,12 @@ const AdminPanel = () => {
     }
 
     return (
-        <div className="page-container" style={{ maxWidth: '900px' }}>
-            <div className="page-header">
-                <h1 className="page-title">לוח ניהול</h1>
-                <p className="page-subtitle">ניהול סטטוסים, דחיפויות ומשתמשים במערכת</p>
-            </div>
+        <>
+            <div className="page-container" style={{ maxWidth: '900px' }}>
+                <div className="page-header">
+                    <h1 className="page-title">לוח ניהול</h1>
+                    <p className="page-subtitle">ניהול סטטוסים, דחיפויות ומשתמשים במערכת</p>
+                </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
                 {/* ניהול סטטוסים */}
@@ -189,33 +204,58 @@ const AdminPanel = () => {
                     <h3 style={{ margin: 0 }}>ניהול משתמשים</h3>
                 </div>
                 <div className="card-body">
-                    <div style={{ marginBottom: '1rem', maxHeight: '300px', overflowY: 'auto' }}>
-                        {users.map(u => (
-                            <div key={u.id} style={{ 
-                                padding: '0.75rem', 
-                                background: 'var(--gray-100)', 
+                    <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', justifyContent: 'center' }}>
+                        <button 
+                            onClick={() => { setSelectedRole('admin'); setShowModal(true); }}
+                            className="btn"
+                            style={{ 
+                                background: '#dc2626',
+                                color: 'white',
+                                padding: '1rem 2rem',
+                                fontSize: '1rem',
+                                fontWeight: 600,
+                                border: 'none',
                                 borderRadius: 'var(--radius)',
-                                marginBottom: '0.5rem',
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center'
-                            }}>
-                                <div>
-                                    <span style={{ fontWeight: 500 }}>{u.name}</span>
-                                    <span style={{ color: 'var(--gray-500)', marginRight: '0.5rem', fontSize: '0.9rem' }}>({u.email})</span>
-                                </div>
-                                <span style={{ 
-                                    padding: '0.25rem 0.75rem', 
-                                    borderRadius: '999px', 
-                                    fontSize: '0.8rem',
-                                    fontWeight: 500,
-                                    background: u.role === 'admin' ? 'var(--danger)' : u.role === 'agent' ? 'var(--primary)' : 'var(--gray-300)',
-                                    color: u.role === 'customer' ? 'var(--gray-700)' : 'white'
-                                }}>
-                                    {getRoleLabel(u.role)}
-                                </span>
-                            </div>
-                        ))}
+                                cursor: 'pointer',
+                                transition: 'var(--transition)'
+                            }}
+                        >
+                            מנהל
+                        </button>
+                        <button 
+                            onClick={() => { setSelectedRole('agent'); setShowModal(true); }}
+                            className="btn"
+                            style={{ 
+                                background: '#059669',
+                                color: 'white',
+                                padding: '1rem 2rem',
+                                fontSize: '1rem',
+                                fontWeight: 600,
+                                border: 'none',
+                                borderRadius: 'var(--radius)',
+                                cursor: 'pointer',
+                                transition: 'var(--transition)'
+                            }}
+                        >
+                            נציג
+                        </button>
+                        <button 
+                            onClick={() => { setSelectedRole('customer'); setShowModal(true); }}
+                            className="btn"
+                            style={{ 
+                                background: '#6b7280',
+                                color: 'white',
+                                padding: '1rem 2rem',
+                                fontSize: '1rem',
+                                fontWeight: 600,
+                                border: 'none',
+                                borderRadius: 'var(--radius)',
+                                cursor: 'pointer',
+                                transition: 'var(--transition)'
+                            }}
+                        >
+                            לקוח
+                        </button>
                     </div>
                     
                     <form onSubmit={handleAddUser} style={{ 
@@ -283,7 +323,90 @@ const AdminPanel = () => {
                     </form>
                 </div>
             </div>
-        </div>
+            </div>
+
+            {/* Modal Popup - Outside page container */}
+            {showModal && selectedRole && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: 'rgba(0, 0, 0, 0.6)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 9999,
+                    overflowY: 'auto',
+                    padding: '2rem 1rem'
+                }} onClick={() => setShowModal(false)}>
+                    <div style={{
+                        background: 'white',
+                        borderRadius: 'var(--radius-lg)',
+                        padding: '2rem',
+                        maxWidth: '600px',
+                        width: '90%',
+                        maxHeight: '90vh',
+                        overflowY: 'auto',
+                        boxShadow: 'var(--shadow-xl)',
+                        margin: 'auto',
+                        position: 'relative'
+                    }} onClick={(e) => e.stopPropagation()}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+                            <h3 style={{ margin: 0, fontSize: '1.5rem' }}>{getRoleLabel(selectedRole)}</h3>
+                            <button 
+                                onClick={() => setShowModal(false)}
+                                style={{
+                                    background: 'transparent',
+                                    border: 'none',
+                                    fontSize: '1.5rem',
+                                    cursor: 'pointer',
+                                    color: 'var(--gray-500)',
+                                    transition: 'color 0.2s'
+                                }}
+                                onMouseEnter={(e) => e.currentTarget.style.color = 'var(--dark)'}
+                                onMouseLeave={(e) => e.currentTarget.style.color = 'var(--gray-500)'}
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                            {users.filter(u => u.role === selectedRole).map(u => (
+                                <div key={u.id} style={{ 
+                                    padding: '1rem', 
+                                    background: 'var(--gray-100)', 
+                                    borderRadius: 'var(--radius)',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center'
+                                }}>
+                                    <div>
+                                        <div style={{ fontWeight: 600, fontSize: '1rem', marginBottom: '0.25rem' }}>{u.name}</div>
+                                        <div style={{ color: 'var(--gray-500)', fontSize: '0.875rem' }}>{u.email}</div>
+                                    </div>
+                                    <span style={{ 
+                                        padding: '0.35rem 0.85rem', 
+                                        borderRadius: '999px', 
+                                        fontSize: '0.8rem',
+                                        fontWeight: 600,
+                                        background: selectedRole === 'admin' ? '#dc2626' : selectedRole === 'agent' ? '#059669' : '#6b7280',
+                                        color: 'white'
+                                    }}>
+                                        {getRoleLabel(u.role)}
+                                    </span>
+                                </div>
+                            ))}
+                            {users.filter(u => u.role === selectedRole).length === 0 && (
+                                <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--gray-400)' }}>
+                                    אין משתמשים בתפקיד זה
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     );
 };
 

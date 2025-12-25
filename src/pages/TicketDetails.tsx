@@ -1,5 +1,5 @@
 import { useEffect, useState, useContext } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { getTicketById, getComments, addComment, updateTicket, getStatuses } from '../services/ticketService';
 import { getAgents } from '../services/userService';
@@ -8,6 +8,7 @@ import type { User } from '../types/user';
 
 const TicketDetails = () => {
     const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
     const [ticket, setTicket] = useState<Ticket | null>(null);
     const [comments, setComments] = useState<Comment[]>([]);
     const [statuses, setStatuses] = useState<Status[]>([]);
@@ -102,6 +103,20 @@ const TicketDetails = () => {
 
     return (
         <div className="page-container" style={{ maxWidth: '900px' }}>
+            <button 
+                onClick={() => navigate('/tickets')}
+                className="btn btn-secondary"
+                style={{ 
+                    marginBottom: '1.5rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem'
+                }}
+            >
+                <span>←</span>
+                <span>חזרה לרשימת הפניות</span>
+            </button>
+
             <div className="card" style={{ marginBottom: '1.5rem' }}>
                 <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
@@ -179,7 +194,7 @@ const TicketDetails = () => {
             )}
 
             <div className="card">
-                <div className="card-body">
+                <div className="card-body" style={{ background: '#f9fafb' }}>
                     <h3 style={{ marginTop: 0 }}>התכתבות ({comments.length})</h3>
                     
                     {comments.length === 0 ? (
