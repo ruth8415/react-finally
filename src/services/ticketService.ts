@@ -35,6 +35,12 @@ export const addComment = async (ticketId: string, content: string) => {
     return response.data;
 };
 
+// מחיקת פנייה (Admin בלבד)
+export const deleteTicket = async (id: number) => {
+    const response = await api.delete(`/tickets/${id}`);
+    return response.data;
+};
+
 // אדמין: ניהול סטטוסים ודחיפויות
 export const getStatuses = () => api.get('/statuses').then(r => r.data);
 export const getPriorities = () => api.get('/priorities').then(r => r.data);

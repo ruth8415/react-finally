@@ -101,6 +101,15 @@ const TicketDetails = () => {
         return <span className={`badge ${p.class}`}>{p.label}</span>;
     };
 
+    const translateStatus = (status: string): string => {
+        const translations: Record<string, string> = {
+            'open': 'פתוח',
+            'in-progress': 'בטיפול',
+            'closed': 'סגור'
+        };
+        return translations[status.toLowerCase()] || status;
+    };
+
     return (
         <div className="page-container" style={{ maxWidth: '900px' }}>
             <button 
@@ -117,7 +126,7 @@ const TicketDetails = () => {
                 <span>חזרה לרשימת הפניות</span>
             </button>
 
-            <div className="card" style={{ marginBottom: '1.5rem' }}>
+            <div className="card" style={{ marginBottom: '4rem' }}>
                 <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
                         <h2 style={{ margin: 0, fontSize: '1.4rem' }}>{ticket.subject}</h2>
@@ -144,42 +153,70 @@ const TicketDetails = () => {
                         gap: '2rem', 
                         flexWrap: 'wrap',
                         fontSize: '0.9rem',
-                        color: 'var(--gray-500)'
+                        color: 'var(--gray-500)',
+                        alignItems: 'center'
                     }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <span>נוצר על ידי:</span>
+                            <div style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '50%',
+                                background: '#2DF0AC',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: '#1f2937',
+                                fontWeight: '600',
+                                fontSize: '0.9rem'
+                            }}>
+                                {(ticket.created_by_name || 'U').charAt(0).toUpperCase()}
+                            </div>
+                            <strong style={{ color: 'var(--gray-700)' }}>{ticket.created_by_name || 'לא ידוע'}</strong>
+                        </div>
                         <div> נוצר: <strong style={{ color: 'var(--gray-700)' }}>{formatDate(ticket.created_at)}</strong></div>
                     </div>
                 </div>
             </div>
 
             {(user?.role === 'admin' || user?.role === 'agent') && (
-                <div className="card" style={{ marginBottom: '1.5rem' }}>
-                    <div className="card-body">
-                        <h3 style={{ marginTop: 0, marginBottom: '1rem' }}>פעולות ניהול</h3>
-                        <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
-                            <div className="form-group" style={{ margin: 0 }}>
-                                <label htmlFor="status" className="form-label">עדכון סטטוס</label>
+                <div className="card" style={{ marginBottom: '4rem', overflow: 'hidden' }}>
+                    <div style={{ 
+                        background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(51, 65, 85, 0.95) 100%)',
+                        padding: '0.85rem 1.5rem',
+                        borderBottom: 'none',
+                        color: 'white'
+                    }}>
+                        <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600, color: 'white' }}>פעולות ניהול</h3>
+                    </div>
+                    <div style={{ padding: '0.85rem' }}>
+                        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                            <div className="form-group" style={{ margin: 0, minWidth: '200px', flex: 1 }}>
+                                <label htmlFor="status" className="form-label" style={{ marginBottom: '0.5rem', fontSize: '0.875rem' }}>עדכון סטטוס</label>
                                 <select
                                     id="status"
                                     name="status"
                                     className="form-select"
                                     value={ticket.status_id}
                                     onChange={(e) => handleStatusChange(Number(e.target.value))}
+                                    style={{ padding: '0.6rem 0.85rem', fontSize: '0.95rem' }}
                                 >
                                     {statuses.map(s => (
-                                        <option key={s.id} value={s.id}>{s.name}</option>
+                                        <option key={s.id} value={s.id}>{translateStatus(s.name)}</option>
                                     ))}
                                 </select>
                             </div>
 
                             {user?.role === 'admin' && (
-                                <div className="form-group" style={{ margin: 0 }}>
-                                    <label htmlFor="agent" className="form-label">הקצה לנציג</label>
+                                <div className="form-group" style={{ margin: 0, minWidth: '200px', flex: 1 }}>
+                                    <label htmlFor="agent" className="form-label" style={{ marginBottom: '0.5rem', fontSize: '0.875rem' }}>הקצה לנציג</label>
                                     <select
                                         id="agent"
                                         name="agent"
                                         className="form-select"
                                         value={ticket.assigned_to || ''}
                                         onChange={(e) => handleAssignAgent(Number(e.target.value))}
+                                        style={{ padding: '0.6rem 0.85rem', fontSize: '0.95rem' }}
                                     >
                                         <option value="">בחר נציג...</option>
                                         {agents.map(a => (
@@ -193,9 +230,16 @@ const TicketDetails = () => {
                 </div>
             )}
 
-            <div className="card">
+            <div className="card" style={{ overflow: 'hidden' }}>
+                <div style={{ 
+                    background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(51, 65, 85, 0.95) 100%)',
+                    padding: '0.85rem 1.5rem',
+                    borderBottom: 'none',
+                    color: 'white'
+                }}>
+                    <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600, color: 'white' }}>התכתבות ({comments.length})</h3>
+                </div>
                 <div className="card-body" style={{ background: '#f9fafb' }}>
-                    <h3 style={{ marginTop: 0 }}>התכתבות ({comments.length})</h3>
                     
                     {comments.length === 0 ? (
                         <p style={{ color: 'var(--gray-500)', textAlign: 'center', padding: '2rem' }}>
@@ -237,7 +281,31 @@ const TicketDetails = () => {
                             placeholder="כתוב הודעה..."
                             required
                         />
-                        <button type="submit" className="btn btn-primary chat-send-btn">שלח</button>
+                        <button 
+                            type="submit" 
+                            className="btn btn-primary chat-send-btn"
+                            style={{
+                                minWidth: '50px',
+                                padding: '1.75rem',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                marginBottom: '8px'
+                            }}
+                        >
+                            <svg 
+                                width="20" 
+                                height="20" 
+                                viewBox="0 0 24 24" 
+                                fill="none" 
+                                stroke="currentColor" 
+                                strokeWidth="2.5" 
+                                strokeLinecap="round" 
+                                strokeLinejoin="round"
+                            >
+                                <path d="M19 12H5M12 19l-7-7 7-7"/>
+                            </svg>
+                        </button>
                     </form>
                 </div>
             </div>

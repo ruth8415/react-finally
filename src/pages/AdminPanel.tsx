@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getStatuses, getPriorities, createStatus, createPriority } from '../services/ticketService';
-import { createUser, getUsers} from '../services/userService';
+import { createUser, getUsers } from '../services/userService';
 import type { Status, Priority } from '../types/ticket';
 import type { CreateUserData, User } from '../types/user';
 import { useToast } from '../components/Toast';
@@ -90,6 +90,7 @@ const AdminPanel = () => {
         }
     };
 
+
     const getRoleLabel = (role: string) => {
         switch (role) {
             case 'admin': return 'מנהל';
@@ -116,7 +117,7 @@ const AdminPanel = () => {
                     <p className="page-subtitle">ניהול סטטוסים, דחיפויות ומשתמשים במערכת</p>
                 </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3rem' }}>
                 {/* ניהול סטטוסים */}
                 <div className="card">
                     <div className="card-header">
@@ -199,7 +200,7 @@ const AdminPanel = () => {
             </div>
 
             {/* ניהול משתמשים */}
-            <div className="card" style={{ marginTop: '1.5rem' }}>
+            <div className="card" style={{ marginTop: '5rem' }}>
                 <div className="card-header">
                     <h3 style={{ margin: 0 }}>ניהול משתמשים</h3>
                 </div>
@@ -220,7 +221,7 @@ const AdminPanel = () => {
                                 transition: 'var(--transition)'
                             }}
                         >
-                            מנהל
+                            מנהלים ({users.filter(u => u.role === 'admin').length})
                         </button>
                         <button 
                             onClick={() => { setSelectedRole('agent'); setShowModal(true); }}
@@ -237,7 +238,7 @@ const AdminPanel = () => {
                                 transition: 'var(--transition)'
                             }}
                         >
-                            נציג
+                            נציגים ({users.filter(u => u.role === 'agent').length})
                         </button>
                         <button 
                             onClick={() => { setSelectedRole('customer'); setShowModal(true); }}
@@ -254,7 +255,7 @@ const AdminPanel = () => {
                                 transition: 'var(--transition)'
                             }}
                         >
-                            לקוח
+                            לקוחות ({users.filter(u => u.role === 'customer').length})
                         </button>
                     </div>
                     
@@ -406,6 +407,7 @@ const AdminPanel = () => {
                     </div>
                 </div>
             )}
+
         </>
     );
 };

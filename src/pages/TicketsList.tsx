@@ -246,11 +246,11 @@ const TicketsList = () => {
                                             width: '32px',
                                             height: '32px',
                                             borderRadius: '50%',
-                                            background: 'linear-gradient(135deg, #f97316 0%, #fb923c 100%)',
+                                            background: '#2DF0AC',
                                             display: 'flex',
                                             alignItems: 'center',
                                             justifyContent: 'center',
-                                            color: 'white',
+                                            color: '#1f2937',
                                             fontWeight: 600,
                                             fontSize: '0.85rem',
                                             flexShrink: 0
