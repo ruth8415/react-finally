@@ -1,4 +1,32 @@
 import { useState, useEffect } from 'react';
+import {
+  Container,
+  Grid,
+  Card,
+  CardContent,
+  Typography,
+  TextField,
+  Button,
+  Box,
+  Chip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  IconButton,
+  List,
+  ListItem,
+  ListItemText,
+  Divider,
+  Paper,
+  CircularProgress,
+} from '@mui/material';
+import {
+  Add as AddIcon,
+  Close as CloseIcon,
+  AdminPanelSettings as AdminIcon,
+  SupportAgent as AgentIcon,
+  Person as PersonIcon,
+} from '@mui/icons-material';
 import { getStatuses, getPriorities, createStatus, createPriority } from '../services/ticketService';
 import { createUser, getUsers } from '../services/userService';
 import type { Status, Priority } from '../types/ticket';
@@ -16,18 +44,6 @@ const AdminPanel = () => {
     const [showModal, setShowModal] = useState(false);
     const [selectedRole, setSelectedRole] = useState<'admin' | 'agent' | 'customer' | null>(null);
     const { showToast } = useToast();
-
-    // Block body scroll when modal is open
-    useEffect(() => {
-        if (showModal) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = 'unset';
-        }
-        return () => {
-            document.body.style.overflow = 'unset';
-        };
-    }, [showModal]);
 
     const loadData = async () => {
         try {
@@ -90,7 +106,6 @@ const AdminPanel = () => {
         }
     };
 
-
     const getRoleLabel = (role: string) => {
         switch (role) {
             case 'admin': return 'מנהל';
@@ -100,315 +115,245 @@ const AdminPanel = () => {
         }
     };
 
+    const getRoleColor = (role: string): "default" | "primary" | "secondary" | "error" | "info" | "success" | "warning" => {
+        if (role === 'admin') return 'error';
+        if (role === 'agent') return 'success';
+        return 'default';
+    };
+
     if (loading) {
         return (
-            <div className="loading">
-                <div className="loading-spinner"></div>
-                <span>טוען...</span>
-            </div>
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight="80vh">
+                <CircularProgress size={60} />
+            </Box>
         );
     }
 
     return (
-        <>
-            <div className="page-container" style={{ maxWidth: '900px' }}>
-                <div className="page-header">
-                    <h1 className="page-title">לוח ניהול</h1>
-                    <p className="page-subtitle">ניהול סטטוסים, דחיפויות ומשתמשים במערכת</p>
-                </div>
+        <Container maxWidth="lg" sx={{ py: 4 }}>
+            <Paper elevation={3} sx={{ p: 4, mb: 4, textAlign: 'center', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: 'white' }}>
+                <Typography variant="h3" fontWeight={700} gutterBottom>
+                    לוח ניהול
+                </Typography>
+                <Typography variant="h6" sx={{ opacity: 0.9 }}>
+                    ניהול סטטוסים, דחיפויות ומשתמשים במערכת
+                </Typography>
+            </Paper>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3rem' }}>
-                {/* ניהול סטטוסים */}
-                <div className="card">
-                    <div className="card-header">
-                        <h3 style={{ margin: 0 }}>סטטוסים</h3>
-                    </div>
-                    <div className="card-body">
-                        <div style={{ marginBottom: '1rem' }}>
-                            {statuses.map(s => (
-                                <div key={s.id} style={{ 
-                                    padding: '0.75rem', 
-                                    background: 'var(--gray-100)', 
-                                    borderRadius: 'var(--radius)',
-                                    marginBottom: '0.5rem',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center'
-                                }}>
-                                    <span>{s.name}</span>
-                                    <span style={{ color: 'var(--gray-400)', fontSize: '0.85rem' }}>#{s.id}</span>
-                                </div>
-                            ))}
-                        </div>
-                        
-                        <form onSubmit={handleAddStatus} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                            <label htmlFor="newStatus" className="visually-hidden"></label>
-                            <input
-                                id="newStatus"
-                                name="newStatus"
-                                type="text"
-                                value={newStatus}
-                                onChange={(e) => setNewStatus(e.target.value)}
-                                placeholder="שם סטטוס חדש..."
-                                className="form-input"
-                                style={{ flex: 1 }}
-                            />
-                            <button type="submit" className="btn btn-primary">הוסף</button>
-                        </form>
-                    </div>
-                </div>
+            <Grid container spacing={4} sx={{ mb: 6 }}>
+                <Grid item xs={12} md={6}>
+                    <Card elevation={3}>
+                        <CardContent>
+                            <Typography variant="h5" fontWeight={700} gutterBottom>
+                                סטטוסים
+                            </Typography>
+                            <Box sx={{ mb: 3 }}>
+                                {statuses.map(s => (
+                                    <Chip
+                                        key={s.id}
+                                        label={`${s.name} #${s.id}`}
+                                        sx={{ m: 0.5 }}
+                                        color="primary"
+                                        variant="outlined"
+                                    />
+                                ))}
+                            </Box>
+                            <Box component="form" onSubmit={handleAddStatus} display="flex" gap={1}>
+                                <TextField
+                                    fullWidth
+                                    size="small"
+                                    value={newStatus}
+                                    onChange={(e) => setNewStatus(e.target.value)}
+                                    placeholder="שם סטטוס חדש..."
+                                />
+                                <Button type="submit" variant="contained" startIcon={<AddIcon />}>
+                                    הוסף
+                                </Button>
+                            </Box>
+                        </CardContent>
+                    </Card>
+                </Grid>
 
-                {/* ניהול דחיפויות */}
-                <div className="card">
-                    <div className="card-header">
-                        <h3 style={{ margin: 0 }}>דחיפויות</h3>
-                    </div>
-                    <div className="card-body">
-                        <div style={{ marginBottom: '1rem' }}>
-                            {priorities.map(p => (
-                                <div key={p.id} style={{ 
-                                    padding: '0.75rem', 
-                                    background: 'var(--gray-100)', 
-                                    borderRadius: 'var(--radius)',
-                                    marginBottom: '0.5rem',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center'
-                                }}>
-                                    <span>{p.name}</span>
-                                    <span style={{ color: 'var(--gray-400)', fontSize: '0.85rem' }}>#{p.id}</span>
-                                </div>
-                            ))}
-                        </div>
-                        
-                        <form onSubmit={handleAddPriority} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                            <label htmlFor="newPriority" className="visually-hidden"></label>
-                            <input
-                                id="newPriority"
-                                name="newPriority"
-                                type="text"
-                                value={newPriority}
-                                onChange={(e) => setNewPriority(e.target.value)}
-                                placeholder="שם דחיפות חדשה..."
-                                className="form-input"
-                                style={{ flex: 1 }}
-                            />
-                            <button type="submit" className="btn btn-primary">הוסף</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+                <Grid item xs={12} md={6}>
+                    <Card elevation={3}>
+                        <CardContent>
+                            <Typography variant="h5" fontWeight={700} gutterBottom>
+                                דחיפויות
+                            </Typography>
+                            <Box sx={{ mb: 3 }}>
+                                {priorities.map(p => (
+                                    <Chip
+                                        key={p.id}
+                                        label={`${p.name} #${p.id}`}
+                                        sx={{ m: 0.5 }}
+                                        color="secondary"
+                                        variant="outlined"
+                                    />
+                                ))}
+                            </Box>
+                            <Box component="form" onSubmit={handleAddPriority} display="flex" gap={1}>
+                                <TextField
+                                    fullWidth
+                                    size="small"
+                                    value={newPriority}
+                                    onChange={(e) => setNewPriority(e.target.value)}
+                                    placeholder="שם דחיפות חדשה..."
+                                />
+                                <Button type="submit" variant="contained" startIcon={<AddIcon />}>
+                                    הוסף
+                                </Button>
+                            </Box>
+                        </CardContent>
+                    </Card>
+                </Grid>
+            </Grid>
 
-            {/* ניהול משתמשים */}
-            <div className="card" style={{ marginTop: '5rem' }}>
-                <div className="card-header">
-                    <h3 style={{ margin: 0 }}>ניהול משתמשים</h3>
-                </div>
-                <div className="card-body">
-                    <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', justifyContent: 'center' }}>
-                        <button 
+            <Card elevation={3}>
+                <CardContent>
+                    <Typography variant="h5" fontWeight={700} gutterBottom>
+                        ניהול משתמשים
+                    </Typography>
+                    
+                    <Box display="flex" gap={2} justifyContent="center" sx={{ mb: 4 }}>
+                        <Button
+                            variant="contained"
+                            color="error"
+                            size="large"
+                            startIcon={<AdminIcon sx={{ ml: 1 }} />}
                             onClick={() => { setSelectedRole('admin'); setShowModal(true); }}
-                            className="btn"
-                            style={{ 
-                                background: '#dc2626',
-                                color: 'white',
-                                padding: '1rem 2rem',
-                                fontSize: '1rem',
-                                fontWeight: 600,
-                                border: 'none',
-                                borderRadius: 'var(--radius)',
-                                cursor: 'pointer',
-                                transition: 'var(--transition)'
-                            }}
+                            sx={{ gap: 1 }}
                         >
                             מנהלים ({users.filter(u => u.role === 'admin').length})
-                        </button>
-                        <button 
+                        </Button>
+                        <Button
+                            variant="contained"
+                            color="success"
+                            size="large"
+                            startIcon={<AgentIcon sx={{ ml: 1 }} />}
                             onClick={() => { setSelectedRole('agent'); setShowModal(true); }}
-                            className="btn"
-                            style={{ 
-                                background: '#059669',
-                                color: 'white',
-                                padding: '1rem 2rem',
-                                fontSize: '1rem',
-                                fontWeight: 600,
-                                border: 'none',
-                                borderRadius: 'var(--radius)',
-                                cursor: 'pointer',
-                                transition: 'var(--transition)'
-                            }}
+                            sx={{ gap: 1 }}
                         >
                             נציגים ({users.filter(u => u.role === 'agent').length})
-                        </button>
-                        <button 
+                        </Button>
+                        <Button
+                            variant="contained"
+                            color="inherit"
+                            size="large"
+                            startIcon={<PersonIcon sx={{ ml: 1 }} />}
                             onClick={() => { setSelectedRole('customer'); setShowModal(true); }}
-                            className="btn"
-                            style={{ 
-                                background: '#6b7280',
-                                color: 'white',
-                                padding: '1rem 2rem',
-                                fontSize: '1rem',
-                                fontWeight: 600,
-                                border: 'none',
-                                borderRadius: 'var(--radius)',
-                                cursor: 'pointer',
-                                transition: 'var(--transition)'
-                            }}
+                            sx={{ gap: 1 }}
                         >
                             לקוחות ({users.filter(u => u.role === 'customer').length})
-                        </button>
-                    </div>
-                    
-                    <form onSubmit={handleAddUser} style={{ 
-                        display: 'grid', 
-                        gridTemplateColumns: '1fr 1fr', 
-                        gap: '0.75rem',
-                        padding: '1rem',
-                        background: 'var(--gray-50)',
-                        borderRadius: 'var(--radius)',
-                        border: '1px solid var(--gray-200)'
-                    }}>
-                        <div className="form-group" style={{ margin: 0 }}>
-                            <label htmlFor="userName" className="form-label">שם</label>
-                            <input
-                                id="userName"
-                                name="userName"
-                                type="text"
-                                value={newUser.name}
-                                onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-                                placeholder="שם המשתמש"
-                                className="form-input"
-                            />
-                        </div>
-                        <div className="form-group" style={{ margin: 0 }}>
-                            <label htmlFor="userEmail" className="form-label">אימייל</label>
-                            <input
-                                id="userEmail"
-                                name="userEmail"
-                                type="email"
-                                value={newUser.email}
-                                onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                                placeholder="email@example.com"
-                                className="form-input"
-                            />
-                        </div>
-                        <div className="form-group" style={{ margin: 0 }}>
-                            <label htmlFor="userPassword" className="form-label">סיסמה</label>
-                            <input
-                                id="userPassword"
-                                name="userPassword"
-                                type="password"
-                                value={newUser.password}
-                                onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
-                                placeholder="סיסמה"
-                                className="form-input"
-                            />
-                        </div>
-                        <div className="form-group" style={{ margin: 0 }}>
-                            <label htmlFor="userRole" className="form-label">תפקיד</label>
-                            <select
-                                id="userRole"
-                                name="userRole"
-                                value={newUser.role}
-                                onChange={(e) => setNewUser({ ...newUser, role: e.target.value as 'customer' | 'agent' | 'admin' })}
-                                className="form-input"
-                            >
-                                <option value="agent">נציג (Agent)</option>
-                                <option value="admin">מנהל (Admin)</option>
-                                <option value="customer">לקוח (Customer)</option>
-                            </select>
-                        </div>
-                        <div style={{ gridColumn: '1 / -1' }}>
-                            <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>הוסף משתמש</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-            </div>
+                        </Button>
+                    </Box>
 
-            {/* Modal Popup - Outside page container */}
-            {showModal && selectedRole && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    background: 'rgba(0, 0, 0, 0.6)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 9999,
-                    overflowY: 'auto',
-                    padding: '2rem 1rem'
-                }} onClick={() => setShowModal(false)}>
-                    <div style={{
-                        background: 'white',
-                        borderRadius: 'var(--radius-lg)',
-                        padding: '2rem',
-                        maxWidth: '600px',
-                        width: '90%',
-                        maxHeight: '90vh',
-                        overflowY: 'auto',
-                        boxShadow: 'var(--shadow-xl)',
-                        margin: 'auto',
-                        position: 'relative'
-                    }} onClick={(e) => e.stopPropagation()}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                            <h3 style={{ margin: 0, fontSize: '1.5rem' }}>{getRoleLabel(selectedRole)}</h3>
-                            <button 
-                                onClick={() => setShowModal(false)}
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    fontSize: '1.5rem',
-                                    cursor: 'pointer',
-                                    color: 'var(--gray-500)',
-                                    transition: 'color 0.2s'
-                                }}
-                                onMouseEnter={(e) => e.currentTarget.style.color = 'var(--dark)'}
-                                onMouseLeave={(e) => e.currentTarget.style.color = 'var(--gray-500)'}
-                            >
-                                ✕
-                            </button>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                            {users.filter(u => u.role === selectedRole).map(u => (
-                                <div key={u.id} style={{ 
-                                    padding: '1rem', 
-                                    background: 'var(--gray-100)', 
-                                    borderRadius: 'var(--radius)',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center'
-                                }}>
-                                    <div>
-                                        <div style={{ fontWeight: 600, fontSize: '1rem', marginBottom: '0.25rem' }}>{u.name}</div>
-                                        <div style={{ color: 'var(--gray-500)', fontSize: '0.875rem' }}>{u.email}</div>
-                                    </div>
-                                    <span style={{ 
-                                        padding: '0.35rem 0.85rem', 
-                                        borderRadius: '999px', 
-                                        fontSize: '0.8rem',
-                                        fontWeight: 600,
-                                        background: selectedRole === 'admin' ? '#dc2626' : selectedRole === 'agent' ? '#059669' : '#6b7280',
-                                        color: 'white'
-                                    }}>
-                                        {getRoleLabel(u.role)}
-                                    </span>
-                                </div>
-                            ))}
-                            {users.filter(u => u.role === selectedRole).length === 0 && (
-                                <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--gray-400)' }}>
+                    <Paper elevation={2} sx={{ p: 3, bgcolor: '#f9fafb' }}>
+                        <Typography variant="h6" fontWeight={600} gutterBottom>
+                            הוסף משתמש חדש
+                        </Typography>
+                        <Box component="form" onSubmit={handleAddUser}>
+                            <Grid container spacing={2}>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        label="שם"
+                                        value={newUser.name}
+                                        onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+                                        placeholder="שם המשתמש"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        label="אימייל"
+                                        type="email"
+                                        value={newUser.email}
+                                        onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                                        placeholder="email@example.com"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        label="סיסמה"
+                                        type="password"
+                                        value={newUser.password}
+                                        onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                                        placeholder="סיסמה"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        select
+                                        label="תפקיד"
+                                        value={newUser.role}
+                                        onChange={(e) => setNewUser({ ...newUser, role: e.target.value as 'customer' | 'agent' | 'admin' })}
+                                        SelectProps={{ native: true }}
+                                    >
+                                        <option value="agent">נציג (Agent)</option>
+                                        <option value="admin">מנהל (Admin)</option>
+                                        <option value="customer">לקוח (Customer)</option>
+                                    </TextField>
+                                </Grid>
+                                <Grid item xs={12}>
+                                    <Button
+                                        type="submit"
+                                        variant="contained"
+                                        size="large"
+                                        fullWidth
+                                        startIcon={<AddIcon sx={{ ml: 1 }} />}
+                                        sx={{ gap: 1 }}
+                                    >
+                                        הוסף משתמש
+                                    </Button>
+                                </Grid>
+                            </Grid>
+                        </Box>
+                    </Paper>
+                </CardContent>
+            </Card>
+
+            <Dialog open={showModal} onClose={() => setShowModal(false)} maxWidth="sm" fullWidth>
+                <DialogTitle>
+                    <Box display="flex" justifyContent="space-between" alignItems="center">
+                        <Typography variant="h5" fontWeight={700}>
+                            {selectedRole && getRoleLabel(selectedRole)}
+                        </Typography>
+                        <IconButton onClick={() => setShowModal(false)}>
+                            <CloseIcon />
+                        </IconButton>
+                    </Box>
+                </DialogTitle>
+                <DialogContent>
+                    <List>
+                        {selectedRole && users.filter(u => u.role === selectedRole).map((u, index) => (
+                            <Box key={u.id}>
+                                {index > 0 && <Divider />}
+                                <ListItem>
+                                    <ListItemText
+                                        primary={u.name}
+                                        secondary={u.email}
+                                    />
+                                    <Chip
+                                        label={getRoleLabel(u.role)}
+                                        color={getRoleColor(u.role)}
+                                        size="small"
+                                    />
+                                </ListItem>
+                            </Box>
+                        ))}
+                        {selectedRole && users.filter(u => u.role === selectedRole).length === 0 && (
+                            <Box sx={{ textAlign: 'center', py: 4 }}>
+                                <Typography color="text.secondary">
                                     אין משתמשים בתפקיד זה
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            )}
-
-        </>
+                                </Typography>
+                            </Box>
+                        )}
+                    </List>
+                </DialogContent>
+            </Dialog>
+        </Container>
     );
 };
 

@@ -1,6 +1,16 @@
 import { useState, useContext } from 'react';
-import { useForm } from 'react-hook-form';
 import { useNavigate, Link } from 'react-router-dom';
+import {
+  Container,
+  Card,
+  CardContent,
+  Typography,
+  TextField,
+  Button,
+  Box,
+  Link as MuiLink,
+} from '@mui/material';
+import { PersonAdd as PersonAddIcon } from '@mui/icons-material';
 import { register as registerUser, login } from '../services/authService';
 import { AuthContext } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
@@ -12,18 +22,43 @@ interface IRegisterForm {
 }
 
 const RegisterPage = () => {
-    const { register, handleSubmit, formState: { errors } } = useForm<IRegisterForm>();
+    const [formData, setFormData] = useState<IRegisterForm>({ name: '', email: '', password: '' });
+    const [errors, setErrors] = useState<Partial<IRegisterForm>>({});
     const [loading, setLoading] = useState(false);
     const nav = useNavigate();
     const authContext = useContext(AuthContext);
     const { showToast } = useToast();
 
-    const onSubmit = async (data: IRegisterForm) => {
+    const validate = (): boolean => {
+        const newErrors: Partial<IRegisterForm> = {};
+        
+        if (!formData.name.trim()) {
+            newErrors.name = 'שדה חובה';
+        }
+        
+        if (!formData.email.trim()) {
+            newErrors.email = 'שדה חובה';
+        }
+        
+        if (!formData.password || formData.password.length < 6) {
+            newErrors.password = 'סיסמה חייבת להכיל לפחות 6 תווים';
+        }
+        
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        
+        if (!validate()) {
+            return;
+        }
+        
         setLoading(true);
         try {
-            await registerUser(data);
-            // התחברות אוטומטית אחרי הרשמה
-            const res = await login(data.email, data.password);
+            await registerUser(formData);
+            const res = await login(formData.email, formData.password);
             if (authContext) {
                 authContext.dispatch({ 
                     type: 'LOGIN_SUCCESS', 
@@ -39,71 +74,118 @@ const RegisterPage = () => {
         }
     };
 
+    const handleChange = (field: keyof IRegisterForm) => (
+        e: React.ChangeEvent<HTMLInputElement>
+    ) => {
+        setFormData(prev => ({ ...prev, [field]: e.target.value }));
+        if (errors[field]) {
+            setErrors(prev => ({ ...prev, [field]: undefined }));
+        }
+    };
+
     return (
-        <div className="login-container">
-            <div className="login-card">
-                <div className="login-header">
-                    <h2>HelpDesk Pro</h2>
-                    <p>הרשמה למערכת</p>
-                </div>
-                
-                <div className="login-body">
-                    <form onSubmit={handleSubmit(onSubmit)}>
-                        <div className="form-group">
-                            <label htmlFor="name" className="form-label">שם מלא</label>
-                            <input
-                                id="name"
-                                type="text"
-                                {...register('name', { required: 'שדה חובה' })}
-                                className="form-input"
+        <Box
+            sx={{
+                minHeight: '100vh',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%)',
+            }}
+        >
+            <Container maxWidth="sm">
+                <Card elevation={6} sx={{ borderRadius: 3 }}>
+                    <Box
+                        sx={{
+                            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                            color: 'white',
+                            p: 4,
+                            textAlign: 'center',
+                        }}
+                    >
+                        <Typography variant="h3" component="h1" fontWeight={700}>
+                            HelpDesk Pro
+                        </Typography>
+                        <Typography variant="body1" sx={{ mt: 1, opacity: 0.9 }}>
+                            הרשמה למערכת
+                        </Typography>
+                    </Box>
+
+                    <CardContent sx={{ p: 4 }}>
+                        <Box component="form" onSubmit={handleSubmit} noValidate>
+                            <TextField
+                                fullWidth
+                                label="שם מלא"
+                                value={formData.name}
+                                onChange={handleChange('name')}
+                                error={!!errors.name}
+                                helperText={errors.name}
                                 placeholder="הזן שם מלא..."
+                                sx={{ mb: 3 }}
+                                required
                             />
-                            {errors.name && <span className="form-error">{errors.name.message}</span>}
-                        </div>
 
-                        <div className="form-group">
-                            <label htmlFor="email" className="form-label">אימייל</label>
-                            <input
-                                id="email"
+                            <TextField
+                                fullWidth
+                                label="אימייל"
                                 type="email"
-                                {...register('email', { required: 'שדה חובה' })}
-                                className="form-input"
+                                value={formData.email}
+                                onChange={handleChange('email')}
+                                error={!!errors.email}
+                                helperText={errors.email}
                                 placeholder="הזן אימייל..."
+                                sx={{ mb: 3 }}
+                                required
                             />
-                            {errors.email && <span className="form-error">{errors.email.message}</span>}
-                        </div>
 
-                        <div className="form-group">
-                            <label htmlFor="password" className="form-label">סיסמה</label>
-                            <input
-                                id="password"
+                            <TextField
+                                fullWidth
+                                label="סיסמה"
                                 type="password"
-                                {...register('password', { required: 'שדה חובה', minLength: { value: 6, message: 'מינימום 6 תווים' } })}
-                                className="form-input"
-                                placeholder="הזן סיסמה..."
+                                value={formData.password}
+                                onChange={handleChange('password')}
+                                error={!!errors.password}
+                                helperText={errors.password}
+                                placeholder="הזן סיסמה (לפחות 6 תווים)..."
+                                sx={{ mb: 3 }}
+                                required
                             />
-                            {errors.password && <span className="form-error">{errors.password.message}</span>}
-                        </div>
 
-                        <button 
-                            type="submit" 
-                            disabled={loading} 
-                            className="btn btn-primary btn-lg"
-                            style={{ width: '100%', marginTop: '1rem' }}
-                        >
-                            {loading ? 'נרשם...' : 'הירשם למערכת'}
-                        </button>
-                    </form>
+                            <Button
+                                type="submit"
+                                variant="contained"
+                                size="large"
+                                fullWidth
+                                disabled={loading}
+                                startIcon={<PersonAddIcon sx={{ ml: 1 }} />}
+                                sx={{
+                                    py: 1.5,
+                                    fontSize: '1.1rem',
+                                    fontWeight: 600,
+                                    gap: 1,
+                                }}
+                            >
+                                {loading ? 'נרשם...' : 'הירשם למערכת'}
+                            </Button>
 
-                    <p style={{ textAlign: 'center', marginTop: '1.5rem', color: 'var(--gray-500)' }}>
-                        כבר יש לך חשבון? {' '}
-                        <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 600 }}>
-                            התחבר כאן
-                        </Link>
-                    </p>
-                </div>
-            </div>
-        </div>
+                            <Typography
+                                variant="body2"
+                                sx={{ textAlign: 'center', mt: 3, color: 'text.secondary' }}
+                            >
+                                כבר יש לך חשבון?{' '}
+                                <MuiLink
+                                    component={Link}
+                                    to="/login"
+                                    sx={{ fontWeight: 600, textDecoration: 'none' }}
+                                >
+                                    התחבר כאן
+                                </MuiLink>
+                            </Typography>
+                        </Box>
+                    </CardContent>
+                </Card>
+            </Container>
+        </Box>
     );
 };
 

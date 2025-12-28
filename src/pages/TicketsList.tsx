@@ -1,5 +1,27 @@
 import { useEffect, useState, useContext } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  Container,
+  Grid,
+  Card,
+  CardContent,
+  Typography,
+  TextField,
+  MenuItem,
+  Button,
+  Chip,
+  Avatar,
+  Box,
+  CircularProgress,
+  Paper,
+  Stack,
+} from '@mui/material';
+import {
+  Search as SearchIcon,
+  Clear as ClearIcon,
+  Visibility as VisibilityIcon,
+  Person as PersonIcon,
+} from '@mui/icons-material';
 import { getTickets, getStatuses } from '../services/ticketService';
 import { getAgents } from '../services/userService';
 import { AuthContext } from '../context/AuthContext';
@@ -29,11 +51,9 @@ const TicketsList = () => {
                 setTickets(data);
             }
             
-            // Load statuses
             const statusesData = await getStatuses();
             setStatuses(statusesData);
             
-            // Load agents for admin
             if (user?.role === 'admin') {
                 const agentsData = await getAgents();
                 setAgents(agentsData);
@@ -47,7 +67,8 @@ const TicketsList = () => {
 
     useEffect(() => {
         fetchTickets();
-    }, [user]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const translateStatus = (status: string): string => {
         const translations: Record<string, string> = {
@@ -58,33 +79,33 @@ const TicketsList = () => {
         return translations[status.toLowerCase()] || status;
     };
 
-    const getStatusBadge = (status: string) => {
-        const statusMap: Record<string, { class: string; label: string }> = {
-            'open': { class: 'badge-open', label: 'פתוח' },
-            'in-progress': { class: 'badge-in-progress', label: 'בטיפול' },
-            'closed': { class: 'badge-closed', label: 'סגור' }
-        };
-        const s = statusMap[status] || { class: 'badge-open', label: status };
-        return <span className={`badge ${s.class}`}>{s.label}</span>;
+    const getStatusColor = (status: string): "success" | "warning" | "error" | "default" => {
+        const statusLower = status.toLowerCase();
+        if (statusLower === 'open') return 'success';
+        if (statusLower === 'in-progress') return 'warning';
+        if (statusLower === 'closed') return 'error';
+        return 'default';
     };
 
-    const getPriorityBadge = (priority: string) => {
-        const priorityMap: Record<string, { class: string; label: string }> = {
-            'low': { class: 'badge-priority-low', label: 'נמוכה' },
-            'Low': { class: 'badge-priority-low', label: 'נמוכה' },
-            'medium': { class: 'badge-priority-medium', label: 'בינונית' },
-            'Medium': { class: 'badge-priority-medium', label: 'בינונית' },
-            'high': { class: 'badge-priority-high', label: 'גבוהה' },
-            'High': { class: 'badge-priority-high', label: 'גבוהה' },
-            'very-high': { class: 'badge-priority-high', label: 'דחופה מאוד' },
-            'Very-High': { class: 'badge-priority-high', label: 'דחופה מאוד' }
+    const getPriorityColor = (priority: string): "error" | "warning" | "info" | "default" => {
+        const priorityLower = priority.toLowerCase();
+        if (priorityLower === 'high' || priorityLower === 'very-high') return 'error';
+        if (priorityLower === 'medium') return 'warning';
+        if (priorityLower === 'low') return 'info';
+        return 'default';
+    };
+
+    const getPriorityLabel = (priority: string): string => {
+        const priorityMap: Record<string, string> = {
+            'low': 'נמוכה',
+            'medium': 'בינונית',
+            'high': 'גבוהה',
+            'very-high': 'דחופה מאוד'
         };
-        const p = priorityMap[priority] || { class: 'badge-priority-medium', label: priority };
-        return <span className={`badge ${p.class}`}>{p.label}</span>;
+        return priorityMap[priority.toLowerCase()] || priority;
     };
 
     const filteredTickets = tickets.filter(ticket => {
-        // סינון לפי חיפוש טקסט
         if (searchQuery.trim()) {
             const query = searchQuery.toLowerCase();
             const matchesSearch = 
@@ -93,19 +114,16 @@ const TicketsList = () => {
             if (!matchesSearch) return false;
         }
 
-        // סינון לפי סטטוס
         if (statusFilter) {
             const ticketStatus = (ticket.status_name || '').toLowerCase();
             if (ticketStatus !== statusFilter.toLowerCase()) return false;
         }
 
-        // סינון לפי עדיפות
         if (priorityFilter) {
             const ticketPriority = (ticket.priority_name || '').toLowerCase();
             if (ticketPriority !== priorityFilter.toLowerCase()) return false;
         }
 
-        // סינון לפי נציג (רק למנהל)
         if (agentFilter && user?.role === 'admin') {
             if (String(ticket.assigned_to) !== agentFilter) return false;
         }
@@ -115,213 +133,262 @@ const TicketsList = () => {
 
     if (loading) {
         return (
-            <div className="loading">
-                <div className="loading-spinner"></div>
-                <span>טוען פניות...</span>
-            </div>
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight="80vh">
+                <CircularProgress size={60} />
+            </Box>
         );
     }
 
     return (
-        <div className="page-container">
-            <div className="page-header">
-                <h1 className="page-title">רשימת פניות</h1>
-                <p className="page-subtitle">נמצאו {filteredTickets.length} פניות במערכת</p>
-            </div>
+        <Container maxWidth="lg" sx={{ py: 4 }}>
+            <Box mb={4}>
+                <Typography variant="h4" component="h1" gutterBottom fontWeight={700}>
+                    רשימת פניות
+                </Typography>
+                <Typography variant="body1" color="text.secondary">
+                    נמצאו {filteredTickets.length} פניות במערכת
+                </Typography>
+            </Box>
 
-            <div style={{ 
-                marginBottom: '1.5rem',
-                display: 'flex',
-                gap: '0.875rem',
-                alignItems: 'center',
-                justifyContent: 'center'
-            }}>
-                <input
-                    type="text"
-                    className="form-input"
-                    placeholder="חיפוש לפי נושא או מספר..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    style={{ 
-                        flex: '1',
-                        minWidth: '220px',
-                        maxWidth: '320px'
-                    }}
-                />
-                
-                <select
-                    className="form-select"
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    style={{ 
-                        width: '180px'
-                    }}
-                >
-                    <option value="">כל הסטטוסים</option>
-                    {statuses.map(status => (
-                        <option key={status.id} value={status.name}>{translateStatus(status.name)}</option>
-                    ))}
-                </select>
+            <Paper elevation={2} sx={{ p: 3, mb: 4 }}>
+                <Grid container spacing={2} alignItems="center">
+                    <Grid item xs={12} md>
+                        <TextField
+                            fullWidth
+                            placeholder="חיפוש לפי נושא או מספר..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            InputProps={{
+                                startAdornment: <SearchIcon sx={{ mr: 1, color: 'text.secondary' }} />,
+                            }}
+                        />
+                    </Grid>
 
-                <select
-                    className="form-select"
-                    value={priorityFilter}
-                    onChange={(e) => setPriorityFilter(e.target.value)}
-                    style={{ 
-                        width: '180px'
-                    }}
-                >
-                    <option value="">כל הדחיפויות</option>
-                    <option value="low">נמוכה</option>
-                    <option value="medium">בינונית</option>
-                    <option value="high">גבוהה</option>
-       
-                </select>
+                    <Grid item xs={12} sm={4} md={2}>
+                        <TextField
+                            select
+                            fullWidth
+                            label="סטטוס"
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}
+                        >
+                            <MenuItem value="">כל הסטטוסים</MenuItem>
+                            {statuses.map(status => (
+                                <MenuItem key={status.id} value={status.name}>
+                                    {translateStatus(status.name)}
+                                </MenuItem>
+                            ))}
+                        </TextField>
+                    </Grid>
 
-                {user?.role === 'admin' && (
-                    <select
-                        className="form-select"
-                        value={agentFilter}
-                        onChange={(e) => setAgentFilter(e.target.value)}
-                        style={{ 
-                            width: '180px'
-                        }}
-                    >
-                        <option value="">כל הנציגים</option>
-                        {agents.map(agent => (
-                            <option key={agent.id} value={agent.id}>{agent.name}</option>
-                        ))}
-                    </select>
-                )}
+                    <Grid item xs={12} sm={4} md={2}>
+                        <TextField
+                            select
+                            fullWidth
+                            label="דחיפות"
+                            value={priorityFilter}
+                            onChange={(e) => setPriorityFilter(e.target.value)}
+                        >
+                            <MenuItem value="">כל הדחיפויות</MenuItem>
+                            <MenuItem value="low">נמוכה</MenuItem>
+                            <MenuItem value="medium">בינונית</MenuItem>
+                            <MenuItem value="high">גבוהה</MenuItem>
+                        </TextField>
+                    </Grid>
 
-                {(searchQuery || statusFilter || priorityFilter || agentFilter) && (
-                    <button
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => {
-                            setSearchQuery('');
-                            setStatusFilter('');
-                            setPriorityFilter('');
-                            setAgentFilter('');
-                        }}
-                        style={{ 
-                            whiteSpace: 'nowrap',
-                            padding: '0.6rem 1.25rem'
-                        }}
-                    >
-                        נקה
-                    </button>
-                )}
-            </div>
+                    {user?.role === 'admin' && (
+                        <Grid item xs={12} sm={4} md={2}>
+                            <TextField
+                                select
+                                fullWidth
+                                label="נציג"
+                                value={agentFilter}
+                                onChange={(e) => setAgentFilter(e.target.value)}
+                            >
+                                <MenuItem value="">כל הנציגים</MenuItem>
+                                {agents.map(agent => (
+                                    <MenuItem key={agent.id} value={agent.id}>
+                                        {agent.name}
+                                    </MenuItem>
+                                ))}
+                            </TextField>
+                        </Grid>
+                    )}
 
-            <div className="table-container">
-                <table className="table">
-                    <thead>
-                        <tr>
-                            <th style={{ width: '60px' }}>#</th>
-                            <th>נושא</th>
-                            <th style={{ width: '120px' }}>סטטוס</th>
-                            <th style={{ width: '100px' }}>דחיפות</th>
-                            <th style={{ width: '140px' }}>נוצר על ידי</th>
-                            <th style={{ width: '140px' }}>הוקצה ל</th>
-                            <th style={{ width: '110px' }}>תאריך</th>
-                            <th style={{ width: '100px' }}>פעולות</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {filteredTickets.map((ticket) => (
-                            <tr key={ticket.id}>
-                                <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280', fontSize: '0.9rem' }}>
-                                    #{ticket.id}
-                                </td>
-                                <td style={{ fontWeight: 500, color: 'var(--dark)' }}>{ticket.subject}</td>
-                                <td>{getStatusBadge(ticket.status_name || String(ticket.status_id))}</td>
-                                <td>{getPriorityBadge(ticket.priority_name || String(ticket.priority_id))}</td>
-                                <td style={{ fontSize: '0.875rem' }}>
-                                    <div style={{ 
-                                        display: 'flex', 
-                                        alignItems: 'center', 
-                                        gap: '0.5rem' 
-                                    }}>
-                                        <div style={{
-                                            width: '32px',
-                                            height: '32px',
-                                            borderRadius: '50%',
-                                            background: '#2DF0AC',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            color: '#1f2937',
-                                            fontWeight: 600,
-                                            fontSize: '0.85rem',
-                                            flexShrink: 0
-                                        }}>
-                                            {ticket.created_by_name ? ticket.created_by_name.charAt(0).toUpperCase() : '?'}
-                                        </div>
-                                        <span style={{ color: 'var(--dark)', fontWeight: 500 }}>
-                                            {ticket.created_by_name || 'לא ידוע'}
-                                        </span>
-                                    </div>
-                                </td>
-                                <td style={{ fontSize: '0.875rem' }}>
-                                    {ticket.assigned_to_name ? (
-                                        <div style={{ 
-                                            display: 'flex', 
-                                            alignItems: 'center', 
-                                            gap: '0.5rem' 
-                                        }}>
-                                            <div style={{
-                                                width: '32px',
-                                                height: '32px',
-                                                borderRadius: '50%',
-                                                background: 'linear-gradient(135deg, #10b981 0%, #34d399 100%)',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                color: 'white',
+                    {(searchQuery || statusFilter || priorityFilter || agentFilter) && (
+                        <Grid item xs={12} sm={4} md={2}>
+                            <Button
+                                fullWidth
+                                variant="outlined"
+                                startIcon={<ClearIcon />}
+                                onClick={() => {
+                                    setSearchQuery('');
+                                    setStatusFilter('');
+                                    setPriorityFilter('');
+                                    setAgentFilter('');
+                                }}
+                            >
+                                נקה סינון
+                            </Button>
+                        </Grid>
+                    )}
+                </Grid>
+            </Paper>
+
+            <Paper elevation={1} sx={{ mb: 2, bgcolor: '#f9fafb' }}>
+                <Box sx={{ px: 3, py: 2 }}>
+                    <Grid container spacing={2} alignItems="center">
+                        <Grid item xs={12} md={1}>
+                            <Typography variant="subtitle2" fontWeight={700} color="text.secondary">
+                                מספר
+                            </Typography>
+                        </Grid>
+                        <Grid item xs={12} md={3}>
+                            <Typography variant="subtitle2" fontWeight={700} color="text.secondary">
+                                נושא
+                            </Typography>
+                        </Grid>
+                        <Grid item xs={6} md={1.5}>
+                            <Typography variant="subtitle2" fontWeight={700} color="text.secondary">
+                                דחיפות
+                            </Typography>
+                        </Grid>
+                        <Grid item xs={6} md={1.5}>
+                            <Typography variant="subtitle2" fontWeight={700} color="text.secondary">
+                                סטטוס
+                            </Typography>
+                        </Grid>
+                        <Grid item xs={6} md={2}>
+                            <Typography variant="subtitle2" fontWeight={700} color="text.secondary">
+                                נוצר על ידי
+                            </Typography>
+                        </Grid>
+                        <Grid item xs={6} md={2}>
+                            <Typography variant="subtitle2" fontWeight={700} color="text.secondary">
+                                הוקצה ל
+                            </Typography>
+                        </Grid>
+                        <Grid item xs={12} md={1}>
+                            <Typography variant="subtitle2" fontWeight={700} color="text.secondary">
+                                פעולות
+                            </Typography>
+                        </Grid>
+                    </Grid>
+                </Box>
+            </Paper>
+
+            <Grid container spacing={3}>
+                {filteredTickets.map((ticket) => (
+                    <Grid item xs={12} key={ticket.id}>
+                        <Card elevation={2} sx={{ 
+                            transition: 'all 0.3s',
+                            border: '1px solid',
+                            borderColor: 'divider',
+                            borderRadius: 3,
+                            '&:hover': {
+                                transform: 'translateY(-4px)',
+                                boxShadow: 6,
+                            }
+                        }}>
+                            <CardContent sx={{ py: 3 }}>
+                                <Grid container spacing={2} alignItems="center">
+                                    <Grid item xs={12} md={1}>
+                                        <Typography variant="h6" color="text.secondary" fontWeight={600}>
+                                            #{ticket.id}
+                                        </Typography>
+                                    </Grid>
+
+                                    <Grid item xs={12} md={3}>
+                                        <Typography variant="h6" fontWeight={600}>
+                                            {ticket.subject}
+                                        </Typography>
+                                    </Grid>
+
+                                    <Grid item xs={6} md={1.5}>
+                                        <Chip 
+                                            label={getPriorityLabel(ticket.priority_name || String(ticket.priority_id))}
+                                            color={getPriorityColor(ticket.priority_name || '')}
+                                            size="small"
+                                        />
+                                    </Grid>
+
+                                    <Grid item xs={6} md={1.5}>
+                                        <Chip 
+                                            label={translateStatus(ticket.status_name || String(ticket.status_id))}
+                                            color={getStatusColor(ticket.status_name || '')}
+                                            size="small"
+                                        />
+                                    </Grid>
+
+                                    <Grid item xs={6} md={2}>
+                                        <Stack direction="row" spacing={1.5} alignItems="center">
+                                            <Avatar sx={{ width: 28, height: 28, bgcolor: '#2DF0AC', color: '#1f2937', fontSize: '0.875rem' }}>
+                                                {ticket.created_by_name ? ticket.created_by_name.charAt(0).toUpperCase() : '?'}
+                                            </Avatar>
+                                            <Typography variant="body2" fontWeight={500} fontSize="0.875rem">
+                                                {ticket.created_by_name || 'לא ידוע'}
+                                            </Typography>
+                                        </Stack>
+                                    </Grid>
+
+                                    <Grid item xs={6} md={2}>
+                                        {ticket.assigned_to_name ? (
+                                            <Stack direction="row" spacing={1.5} alignItems="center">
+                                                <Avatar sx={{ width: 28, height: 28, bgcolor: 'primary.main', fontSize: '0.875rem' }}>
+                                                    {ticket.assigned_to_name.charAt(0).toUpperCase()}
+                                                </Avatar>
+                                                <Typography variant="body2" fontWeight={500} fontSize="0.875rem">
+                                                    {ticket.assigned_to_name}
+                                                </Typography>
+                                            </Stack>
+                                        ) : (
+                                            <Typography variant="body2" color="text.secondary" fontStyle="italic" fontSize="0.875rem">
+                                                לא הוקצה
+                                            </Typography>
+                                        )}
+                                    </Grid>
+
+                                    <Grid item xs={12} md={1}>
+                                        <Button
+                                            component={Link}
+                                            to={`/tickets/${ticket.id}`}
+                                            variant="contained"
+                                            size="small"
+                                            startIcon={<VisibilityIcon sx={{ ml: 0.5, fontSize: '1rem' }} />}
+                                            fullWidth
+                                            sx={{
+                                                py: 0.8,
+                                                gap: 0.5,
                                                 fontWeight: 600,
-                                                fontSize: '0.85rem',
-                                                flexShrink: 0
-                                            }}>
-                                                {ticket.assigned_to_name.charAt(0).toUpperCase()}
-                                            </div>
-                                            <span style={{ color: 'var(--dark)', fontWeight: 500 }}>
-                                                {ticket.assigned_to_name}
-                                            </span>
-                                        </div>
-                                    ) : (
-                                        <span style={{ 
-                                            color: '#9ca3af', 
-                                            fontStyle: 'italic',
-                                            fontSize: '0.85rem'
-                                        }}>
-                                            לא הוקצה
-                                        </span>
-                                    )}
-                                </td>
-                                <td style={{ color: '#6b7280', fontSize: '0.875rem' }}>
-                                    {ticket.created_at ? new Date(ticket.created_at).toLocaleDateString('he-IL') : '---'}
-                                </td>
-                                <td>
-                                    <Link to={`/tickets/${ticket.id}`}>
-                                        <button className="btn btn-secondary btn-sm" style={{
-                                            padding: '0.5rem 1rem',
-                                            fontSize: '0.875rem',
-                                            fontWeight: 500
-                                        }}>צפה</button>
-                                    </Link>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                                                fontSize: '0.8rem',
+                                                borderRadius: 2,
+                                                boxShadow: 2,
+                                                '&:hover': {
+                                                    boxShadow: 4,
+                                                    transform: 'scale(1.02)',
+                                                }
+                                            }}
+                                        >
+                                            צפה
+                                        </Button>
+                                    </Grid>
+                                </Grid>
+                            </CardContent>
+                        </Card>
+                    </Grid>
+                ))}
 
                 {filteredTickets.length === 0 && (
-                    <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--gray-400)' }}>
-                        <p>{searchQuery ? 'לא נמצאו פניות התואמות לחיפוש' : 'אין פניות להצגה'}</p>
-                    </div>
+                    <Grid item xs={12}>
+                        <Paper sx={{ p: 6, textAlign: 'center' }}>
+                            <Typography variant="h6" color="text.secondary">
+                                {searchQuery ? 'לא נמצאו פניות התואמות לחיפוש' : 'אין פניות להצגה'}
+                            </Typography>
+                        </Paper>
+                    </Grid>
                 )}
-            </div>
-        </div>
+            </Grid>
+        </Container>
     );
 };
 

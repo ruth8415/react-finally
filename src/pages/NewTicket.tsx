@@ -1,6 +1,17 @@
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
+import {
+  Container,
+  Card,
+  CardContent,
+  Typography,
+  TextField,
+  MenuItem,
+  Button,
+  Box,
+  Alert,
+} from '@mui/material';
+import { Send as SendIcon } from '@mui/icons-material';
 import { createTicket, getPriorities } from '../services/ticketService';
 import type { Priority } from '../types/ticket';
 import { useToast } from '../components/Toast';
@@ -12,9 +23,14 @@ interface INewTicket {
 }
 
 const NewTicket = () => {
-    const { register, handleSubmit, formState: { errors } } = useForm<INewTicket>();
+    const [formData, setFormData] = useState<INewTicket>({
+        subject: '',
+        description: '',
+        priority_id: 0
+    });
     const [loading, setLoading] = useState(false);
     const [priorities, setPriorities] = useState<Priority[]>([]);
+    const [errors, setErrors] = useState<Partial<INewTicket>>({});
     const nav = useNavigate();
     const { showToast } = useToast();
 
@@ -22,13 +38,44 @@ const NewTicket = () => {
         getPriorities().then(setPriorities).catch(console.error);
     }, []);
 
-    const onSubmit = async (data: INewTicket) => {
+    const hebrewNames: Record<string, string> = {
+        'low': 'נמוכה', 'Low': 'נמוכה',
+        'medium': 'בינונית', 'Medium': 'בינונית',
+        'high': 'גבוהה', 'High': 'גבוהה',
+    };
+
+    const validate = (): boolean => {
+        const newErrors: Partial<INewTicket> = {};
+        
+        if (!formData.subject.trim()) {
+            newErrors.subject = 'שדה חובה';
+        }
+        
+        if (!formData.description.trim()) {
+            newErrors.description = 'שדה חובה';
+        }
+        
+        if (!formData.priority_id) {
+            newErrors.priority_id = 0;
+        }
+        
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        
+        if (!validate()) {
+            return;
+        }
+        
         setLoading(true);
         try {
             await createTicket({
-                subject: data.subject,
-                description: data.description,
-                priority_id: Number(data.priority_id)
+                subject: formData.subject,
+                description: formData.description,
+                priority_id: Number(formData.priority_id)
             });
             showToast('הפנייה נשלחה בהצלחה!', 'success');
             nav('/tickets');
@@ -40,74 +87,108 @@ const NewTicket = () => {
         }
     };
 
-    const hebrewNames: Record<string, string> = {
-        'low': 'נמוכה', 'Low': 'נמוכה',
-        'medium': 'בינונית', 'Medium': 'בינונית',
-        'high': 'גבוהה', 'High': 'גבוהה',
+    const handleChange = (field: keyof INewTicket) => (
+        e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    ) => {
+        setFormData(prev => ({
+            ...prev,
+            [field]: e.target.value
+        }));
+        if (errors[field]) {
+            setErrors(prev => ({ ...prev, [field]: undefined }));
+        }
     };
 
     return (
-        <div className="page-container" style={{ maxWidth: '600px' }}>
-            <div className="card">
-                <div className="card-header" style={{ textAlign: 'center' }}>
-                    <h2 style={{ margin: 0, fontWeight: 700 }}>פתיחת פנייה חדשה</h2>
-                    <p style={{ margin: '0.5rem 0 0', opacity: 0.9, fontSize: '0.95rem' }}>
+        <Container maxWidth="md" sx={{ py: 4 }}>
+            <Card elevation={3}>
+                <Box sx={{ 
+                    background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                    color: 'white',
+                    p: 3,
+                    textAlign: 'center'
+                }}>
+                    <Typography variant="h4" component="h1" fontWeight={700}>
+                        פתיחת פנייה חדשה
+                    </Typography>
+                    <Typography variant="body1" sx={{ mt: 1, opacity: 0.9 }}>
                         מלא את הפרטים ונחזור אליך בהקדם
-                    </p>
-                </div>
+                    </Typography>
+                </Box>
 
-                <div className="card-body">
-                    <form onSubmit={handleSubmit(onSubmit)}>
-                        <div className="form-group">
-                            <label htmlFor="subject" className="form-label">נושא הפנייה</label>
-                            <input
-                                id="subject"
-                                type="text"
-                                {...register("subject", { required: "שדה חובה" })}
-                                placeholder="על מה הפנייה?"
-                                className="form-input"
-                            />
-                            {errors.subject && <span className="form-error">{errors.subject.message}</span>}
-                        </div>
+                <CardContent sx={{ p: 4 }}>
+                    <Box component="form" onSubmit={handleSubmit} noValidate>
+                        <TextField
+                            fullWidth
+                            label="נושא הפנייה"
+                            value={formData.subject}
+                            onChange={handleChange('subject')}
+                            error={!!errors.subject}
+                            helperText={errors.subject}
+                            placeholder="על מה הפנייה?"
+                            sx={{ mb: 3 }}
+                            required
+                        />
 
-                        <div className="form-group">
-                            <label htmlFor="description" className="form-label">תיאור הבעיה</label>
-                            <textarea
-                                id="description"
-                                {...register("description", { required: "שדה חובה" })}
-                                placeholder="פרט כאן את הבעיה בפירוט..."
-                                className="form-textarea"
-                            />
-                            {errors.description && <span className="form-error">{errors.description.message}</span>}
-                        </div>
+                        <TextField
+                            fullWidth
+                            label="תיאור הבעיה"
+                            value={formData.description}
+                            onChange={handleChange('description')}
+                            error={!!errors.description}
+                            helperText={errors.description}
+                            placeholder="פרט כאן את הבעיה בפירוט..."
+                            multiline
+                            rows={6}
+                            sx={{ mb: 3 }}
+                            required
+                        />
 
-                        <div className="form-group">
-                            <label htmlFor="priority_id" className="form-label">רמת דחיפות</label>
-                            <select 
-                                id="priority_id" 
-                                {...register("priority_id", { required: true })} 
-                                className="form-select"
-                            >
-                                <option value="">בחר דחיפות...</option>
-                                {priorities.map(p => (
-                                    <option key={p.id} value={p.id}>{hebrewNames[p.name] || p.name}</option>
-                                ))}
-                            </select>
-                            {errors.priority_id && <span className="form-error">שדה חובה</span>}
-                        </div>
+                        <TextField
+                            fullWidth
+                            select
+                            label="רמת דחיפות"
+                            value={formData.priority_id || ''}
+                            onChange={handleChange('priority_id')}
+                            error={!!errors.priority_id}
+                            helperText={errors.priority_id ? 'שדה חובה' : ''}
+                            sx={{ mb: 3 }}
+                            required
+                        >
+                            <MenuItem value="">בחר דחיפות...</MenuItem>
+                            {priorities.map(p => (
+                                <MenuItem key={p.id} value={p.id}>
+                                    {hebrewNames[p.name] || p.name}
+                                </MenuItem>
+                            ))}
+                        </TextField>
 
-                        <button
+                        {priorities.length === 0 && (
+                            <Alert severity="warning" sx={{ mb: 3 }}>
+                                טוען רמות דחיפות...
+                            </Alert>
+                        )}
+
+                        <Button
                             type="submit"
-                            disabled={loading}
-                            className="btn btn-primary btn-lg"
-                            style={{ width: '100%', marginTop: '1rem' }}
+                            variant="contained"
+                            size="large"
+                            fullWidth
+                            disabled={loading || priorities.length === 0}
+                            startIcon={<SendIcon sx={{ ml: 1 }} />}
+                            sx={{ 
+                                py: 1.5,
+                                fontSize: '1.1rem',
+                                fontWeight: 600,
+                                gap: 1
+                            }}
                         >
                             {loading ? 'שולח...' : 'שלח פנייה'}
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
+                        </Button>
+                    </Box>
+                </CardContent>
+            </Card>
+        </Container>
     );
 };
 

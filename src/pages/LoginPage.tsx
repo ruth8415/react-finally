@@ -1,6 +1,16 @@
 import { useContext, useState } from 'react';
-import { useForm } from 'react-hook-form';
 import { useNavigate, Link } from 'react-router-dom';
+import {
+  Container,
+  Card,
+  CardContent,
+  Typography,
+  TextField,
+  Button,
+  Box,
+  Link as MuiLink,
+} from '@mui/material';
+import { Login as LoginIcon } from '@mui/icons-material';
 import { login } from '../services/authService';
 import { AuthContext } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
@@ -11,16 +21,38 @@ interface ILoginForm {
 }
 
 const LoginPage = () => {
-    const { register, handleSubmit, formState: { errors } } = useForm<ILoginForm>();
+    const [formData, setFormData] = useState<ILoginForm>({ email: '', password: '' });
+    const [errors, setErrors] = useState<Partial<ILoginForm>>({});
     const [loading, setLoading] = useState(false);
     const nav = useNavigate();
     const authContext = useContext(AuthContext);
     const { showToast } = useToast();
 
-    const onSubmit = async (data: ILoginForm) => {
+    const validate = (): boolean => {
+        const newErrors: Partial<ILoginForm> = {};
+        
+        if (!formData.email.trim()) {
+            newErrors.email = 'שדה חובה';
+        }
+        
+        if (!formData.password) {
+            newErrors.password = 'שדה חובה';
+        }
+        
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        
+        if (!validate()) {
+            return;
+        }
+        
         setLoading(true);
         try {
-            const res = await login(data.email, data.password);
+            const res = await login(formData.email, formData.password);
             
             if (authContext) {
                 authContext.dispatch({ 
@@ -38,59 +70,106 @@ const LoginPage = () => {
         }
     };
 
+    const handleChange = (field: keyof ILoginForm) => (
+        e: React.ChangeEvent<HTMLInputElement>
+    ) => {
+        setFormData(prev => ({ ...prev, [field]: e.target.value }));
+        if (errors[field]) {
+            setErrors(prev => ({ ...prev, [field]: undefined }));
+        }
+    };
+
     return (
-        <div className="login-container">
-            <div className="login-card">
-                <div className="login-header">
-                    <h2>HelpDesk Pro</h2>
-                    <p>ברוכים הבאים למערכת התמיכה</p>
-                </div>
-                
-                <div className="login-body">
-                    <form onSubmit={handleSubmit(onSubmit)}>
-                        <div className="form-group">
-                            <label htmlFor="email" className="form-label">אימייל</label>
-                            <input
-                                id="email"
+        <Box
+            sx={{
+                minHeight: '100vh',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%)',
+            }}
+        >
+            <Container maxWidth="sm">
+                <Card elevation={6} sx={{ borderRadius: 3 }}>
+                    <Box
+                        sx={{
+                            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                            color: 'white',
+                            p: 4,
+                            textAlign: 'center',
+                        }}
+                    >
+                        <Typography variant="h3" component="h1" fontWeight={700}>
+                            HelpDesk Pro
+                        </Typography>
+                        <Typography variant="body1" sx={{ mt: 1, opacity: 0.9 }}>
+                            ברוכים הבאים למערכת התמיכה
+                        </Typography>
+                    </Box>
+
+                    <CardContent sx={{ p: 4 }}>
+                        <Box component="form" onSubmit={handleSubmit} noValidate>
+                            <TextField
+                                fullWidth
+                                label="אימייל"
                                 type="email"
-                                {...register('email', { required: 'שדה חובה' })}
-                                className="form-input"
+                                value={formData.email}
+                                onChange={handleChange('email')}
+                                error={!!errors.email}
+                                helperText={errors.email}
                                 placeholder="הזן אימייל..."
+                                sx={{ mb: 3 }}
+                                required
                             />
-                            {errors.email && <span className="form-error">{errors.email.message}</span>}
-                        </div>
 
-                        <div className="form-group">
-                            <label htmlFor="password" className="form-label">סיסמה</label>
-                            <input
-                                id="password"
+                            <TextField
+                                fullWidth
+                                label="סיסמה"
                                 type="password"
-                                {...register('password', { required: 'שדה חובה' })}
-                                className="form-input"
+                                value={formData.password}
+                                onChange={handleChange('password')}
+                                error={!!errors.password}
+                                helperText={errors.password}
                                 placeholder="הזן סיסמה..."
+                                sx={{ mb: 3 }}
+                                required
                             />
-                            {errors.password && <span className="form-error">{errors.password.message}</span>}
-                        </div>
 
-                        <button 
-                            type="submit" 
-                            disabled={loading} 
-                            className="btn btn-primary btn-lg"
-                            style={{ width: '100%', marginTop: '1rem' }}
-                        >
-                            {loading ? 'מתחבר...' : 'התחבר למערכת'}
-                        </button>
-                    </form>
+                            <Button
+                                type="submit"
+                                variant="contained"
+                                size="large"
+                                fullWidth
+                                disabled={loading}
+                                startIcon={<LoginIcon sx={{ ml: 1 }} />}
+                                sx={{
+                                    py: 1.5,
+                                    fontSize: '1.1rem',
+                                    fontWeight: 600,
+                                    gap: 1,
+                                }}
+                            >
+                                {loading ? 'מתחבר...' : 'התחבר למערכת'}
+                            </Button>
 
-                    <p style={{ textAlign: 'center', marginTop: '1.5rem', color: 'var(--gray-500)' }}>
-                        אין לך חשבון עדיין? {' '}
-                        <Link to="/register" style={{ color: 'var(--primary)', fontWeight: 600 }}>
-                            הירשם כאן
-                        </Link>
-                    </p>
-                </div>
-            </div>
-        </div>
+                            <Typography
+                                variant="body2"
+                                sx={{ textAlign: 'center', mt: 3, color: 'text.secondary' }}
+                            >
+                                אין לך חשבון עדיין?{' '}
+                                <MuiLink
+                                    component={Link}
+                                    to="/register"
+                                    sx={{ fontWeight: 600, textDecoration: 'none' }}
+                                >
+                                    הירשם כאן
+                                </MuiLink>
+                            </Typography>
+                        </Box>
+                    </CardContent>
+                </Card>
+            </Container>
+        </Box>
     );
 };
 
